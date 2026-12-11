@@ -37,12 +37,12 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 | Módulo | Contenido | Estado |
 |---|---|---|
 | `gobernanza/` | Carta de principios, condiciones de uso del nombre PARL, declaración de conformidad, papel del custodio, proceso de decisiones | Primera versión |
-| `legal/societario/` | Vehículos posibles y estatutos modelo: sociedad de los negocios (S. de R.L.), cooperativa de repartidores, asociación civil custodia | Por escribir |
+| `legal/societario/` | Formas jurídicas, diseño de estatutos, estatutos modelo de una sociedad de los negocios, cooperativa de repartidores, fase 0 sin entidad y pasos de constitución | Borrador sin revisión |
 | `legal/laboral/` | Mapa de obligaciones, subcontratación, capítulo de plataformas digitales, variantes de organización, jornada y turnos, preguntas para el abogado y plantillas | Borrador sin revisión |
-| `legal/comercial/` | Contrato de servicio de reparto entre la entidad y cada negocio, niveles de servicio, responsabilidad por incidencias | Por escribir |
+| `legal/comercial/` | Mapa de contratos, contrato modelo de servicio de reparto, niveles de servicio, contratación de flotas externas y servicio a terceros | Borrador sin revisión |
 | `legal/fiscal-pagos/` | Facturación, división de cobros entre negocio y entidad, retenciones, impuesto sobre nóminas por estado | Por escribir |
 | `legal/consumidor-datos/` | Términos para el cliente, aviso de privacidad, presentación de precios y cargos | Por escribir |
-| `legal/competencia/` | Qué pueden acordar los miembros entre sí (el servicio común) y qué no (precios de menú, boicots coordinados) | Por escribir |
+| `legal/competencia/` | Qué pueden acordar los miembros entre sí (el servicio común) y qué no (precios de menú, boicots coordinados), con reglas para reuniones y datos | Borrador sin revisión |
 | `software/pedidos/` | Canal de pedidos por web y WhatsApp, propiedad de cada negocio | Por diseñar |
 | `software/despacho/` | Asignación de entregas, agrupación de pedidos, tarifas por distancia, panel y API para solicitar reparto | Por diseñar |
 | `software/repartidor/` | Aplicación del repartidor: turnos, ruta, prueba de entrega | Por diseñar |

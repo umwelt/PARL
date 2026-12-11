@@ -9,11 +9,11 @@ Aquí viven los análisis y las plantillas legales del proyecto. Todo está refe
 | Carpeta | Contenido | Estado |
 |---|---|---|
 | [`laboral/`](laboral/) | Relación con quienes reparten: empleo, seguridad social, subcontratación, plataformas digitales, jornada | Borrador sin revisión |
-| `societario/` | Formas jurídicas y estatutos | Por escribir |
-| `comercial/` | Contrato de servicio entre la entidad y los negocios | Por escribir |
+| [`societario/`](societario/) | Formas jurídicas, estatutos modelo y pasos de constitución | Borrador sin revisión |
+| [`comercial/`](comercial/) | Mapa de contratos, contrato de servicio de reparto y niveles de servicio | Borrador sin revisión |
 | `fiscal-pagos/` | Facturación, cobros y retenciones | Por escribir |
 | `consumidor-datos/` | Términos para clientes y privacidad | Por escribir |
-| `competencia/` | Límites de los acuerdos entre miembros | Por escribir |
+| [`competencia/`](competencia/) | Límites de los acuerdos entre miembros | Borrador sin revisión |
 
 ## Ficha de revisión
 
