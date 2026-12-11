@@ -1,0 +1,29 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Modelo económico
+        run: python3 -m unittest discover -s modelo/pruebas
+      - name: Indicadores
+        run: |
+          python3 -m unittest discover -s indicadores/pruebas
+          python3 indicadores/validar.py indicadores/plantilla-trimestral.csv
+      - name: Núcleo
+        working-directory: software/nucleo
+        run: |
+          pip install -e ".[pruebas]"
+          python3 -m unittest discover -s pruebas -t .

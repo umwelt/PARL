@@ -19,6 +19,14 @@ Orden propuesto para pasar del diseño al código. Cada hito termina en algo que
 
 H1 a H4 bastan para lanzar la fase 0 del calendario de `operacion/09`.
 
+## Avance
+
+| Hito | Estado |
+|---|---|
+| H0, primera parte: esqueleto, contrato, permisos, simuladores, pruebas | Hecho |
+| H0, segunda parte: base de datos, migraciones, seguridad por fila, auditoría persistente | Pendiente |
+| H1 a H9 | Pendientes |
+
 ## Qué necesita cada hito antes de empezar
 
 | Hito | Decisión o dato pendiente |
