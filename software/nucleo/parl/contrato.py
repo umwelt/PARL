@@ -29,6 +29,7 @@ class Operacion:
     papeles: frozenset[str]
     publica: bool
     admite_clave: bool
+    con_firma: bool
     resumen: str
 
 
@@ -62,6 +63,12 @@ def operaciones(especificacion: dict | None = None) -> list[Operacion]:
                 raise ValueError(
                     f"{metodo.upper()} {ruta}: 'publico' y 'security: []' deben ir juntos"
                 )
+            # Avisos de proveedores: no hay sesión, se autentican por firma.
+            con_firma = bool(seguridad) and all(set(s) == {"firma"} for s in seguridad)
+            if con_firma != (papeles == {"proveedor"}):
+                raise ValueError(
+                    f"{metodo.upper()} {ruta}: 'proveedor' y la seguridad por firma deben ir juntos"
+                )
             resultado.append(
                 Operacion(
                     id=op["operationId"],
@@ -70,6 +77,7 @@ def operaciones(especificacion: dict | None = None) -> list[Operacion]:
                     papeles=papeles,
                     publica=publica,
                     admite_clave=any("clave" in s for s in seguridad),
+                    con_firma=con_firma,
                     resumen=op.get("summary", ""),
                 )
             )

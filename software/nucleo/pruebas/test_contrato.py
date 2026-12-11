@@ -39,7 +39,7 @@ class Contrato(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_los_papeles_del_contrato_existen(self):
-        conocidos = identidad.PAPELES | {"publico"}
+        conocidos = identidad.PAPELES | {"publico", "proveedor"}
         for op in self.operaciones:
             self.assertLessEqual(op.papeles, conocidos, op.id)
 
@@ -50,7 +50,7 @@ class Contrato(unittest.TestCase):
                       if op.id not in self.app.state.operaciones_implementadas]
         self.assertTrue(pendientes)
         for op in pendientes:
-            papel = next(iter(op.papeles - {"publico"}), None)
+            papel = next(iter(sorted(op.papeles - {"publico", "proveedor"})), None)
             r = c.request(op.metodo, url(op), headers=cabecera(papel) if papel else {})
             self.assertEqual(r.status_code, 501, op.id)
             validador.validate(r.json())

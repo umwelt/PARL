@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API de PARL
-  version: 0.1.0
+  version: 0.2.0
   summary: API común de una zona del Protocolo Abierto de Reparto Local.
   description: |
     Contrato entre los componentes de una instalación de PARL: canal de pedidos,
@@ -14,8 +14,13 @@ info:
     - Identificadores opacos (UUID). El número de pedido legible es un campo aparte.
     - Cada operación indica en `x-papeles` qué papeles pueden llamarla.
     - Un negocio solo accede a sus propios datos. Pedir un recurso ajeno devuelve 404.
+    - Las listas se paginan con `cursor` y `limite`; la respuesta trae `X-PARL-Cursor-Siguiente`.
+      El catálogo (negocios y menú de un negocio) se devuelve entero.
+    - Las operaciones que crean aceptan `Idempotency-Key`.
+    - Los avisos de proveedores entran firmados por `/avisos`.
 
-    Estado: borrador de diseño. No hay todavía una implementación.
+    Estado: especificación completa para las fases 0 a 2. La implementación de referencia
+    (`software/nucleo`) cubre una parte y responde 501 en el resto.
   license:
     name: AGPL-3.0-or-later
     identifier: AGPL-3.0-or-later
@@ -27,27 +32,248 @@ servers:
         default: zona.ejemplo.mx
         description: Dominio de la instalación de la zona
 tags:
+  - name: Sesiones y usuarios
+    description: Acceso con código al teléfono y permisos por papel.
   - name: Zona
-    description: Configuración pública y estado del servicio.
+    description: Configuración pública, estado del servicio y regla de asignación.
   - name: Catálogo
-    description: Negocios y productos.
+    description: Negocios, productos, horarios, claves de integración y avisos.
+  - name: Clientes
+    description: Cuenta, direcciones y derechos sobre los datos personales.
   - name: Pedidos
     description: Cotización, creación y ciclo de vida de un pedido.
   - name: Entregas
     description: Solicitud de reparto, asignación, seguimiento y prueba de entrega.
   - name: Flota
-    description: Personas que reparten, documentos, turnos y pausas.
+    description: Personas que reparten, documentos, turnos, cuadrante y ubicaciones.
   - name: Pagos
-    description: Reembolsos y efectivo. El cobro lo hace la pasarela.
+    description: Pagos, reembolsos, efectivo, resúmenes para facturar, contracargos y conciliación.
   - name: Incidencias
     description: Incidencias de servicio y reportes de seguridad.
   - name: Personas
     description: Consentimientos, medidas y su revisión.
   - name: Datos
-    description: Indicadores y exportación.
+    description: Indicadores, auditoría, exportación y tiempo real.
+  - name: Avisos entrantes
+    description: Avisos firmados de la pasarela, las flotas externas y la mensajería.
 security:
   - sesion: []
 paths:
+  /sesiones:
+    post:
+      tags: [Sesiones y usuarios]
+      operationId: iniciarSesion
+      summary: Inicia sesión con el código recibido.
+      description: Coordinación y vigilancia necesitan además un segundo factor, que se pide en un paso aparte.
+      security: []
+      x-papeles: [publico]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InicioSesion'
+      responses:
+        '201':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '401':
+          description: Código incorrecto o caducado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Hay que indicar con qué negocio se entra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+  /sesiones/actual:
+    get:
+      tags: [Sesiones y usuarios]
+      operationId: obtenerSesion
+      summary: Quién soy y con qué papel.
+      x-papeles: &id001 [cliente, negocio, reparto, despacho, coordinacion, vigilancia]
+      responses:
+        '200':
+          description: Sesión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    delete:
+      tags: [Sesiones y usuarios]
+      operationId: cerrarSesion
+      summary: Cierra la sesión. El token deja de valer.
+      x-papeles: *id001
+      responses:
+        '204':
+          description: Cerrada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /sesiones/actual/segundo-factor:
+    post:
+      tags: [Sesiones y usuarios]
+      operationId: verificarSegundoFactor
+      summary: Completa el inicio de sesión con el segundo factor.
+      description: Obligatorio para coordinación y vigilancia.
+      x-papeles: &id002 [cliente, negocio, reparto, despacho, coordinacion, vigilancia]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo]
+              properties:
+                codigo:
+                  type: string
+                  minLength: 6
+                  maxLength: 6
+      responses:
+        '200':
+          description: Sesión completa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '401':
+          description: Código incorrecto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403': &id003
+          $ref: '#/components/responses/SinPermiso'
+        '422': &id006
+          $ref: '#/components/responses/NoProcesable'
+    put:
+      tags: [Sesiones y usuarios]
+      operationId: configurarSegundoFactor
+      summary: Configura el segundo factor de quien llama.
+      x-papeles: *id002
+      responses:
+        '200':
+          description: Enlace de configuración. No vuelve a mostrarse.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegundoFactor'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403': *id003
+  /sesiones/codigos:
+    post:
+      tags: [Sesiones y usuarios]
+      operationId: solicitarCodigo
+      summary: Envía un código de acceso al teléfono.
+      description: La respuesta no revela si el teléfono tiene cuenta ni qué papeles tiene. Limitada por teléfono
+        y por dirección.
+      security: []
+      x-papeles: [publico]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudCodigo'
+      responses:
+        '202':
+          description: Si el teléfono puede recibir códigos, se ha enviado. La respuesta es la misma en todos los
+            casos.
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+  /usuarios:
+    get:
+      tags: [Sesiones y usuarios]
+      operationId: listarUsuarios
+      summary: Personas con permiso para entrar y su papel.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Usuarios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Usuario'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Sesiones y usuarios]
+      operationId: otorgarPapel
+      summary: Da a un teléfono un papel.
+      description: Queda en la auditoría. Los permisos de coordinación y vigilancia los decide el órgano que corresponda
+        según los estatutos.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Usuario'
+      responses:
+        '201':
+          description: Permiso otorgado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /usuarios/{usuarioId}:
+    delete:
+      tags: [Sesiones y usuarios]
+      operationId: retirarPapel
+      summary: Retira un permiso. Cierra sus sesiones.
+      x-papeles: [coordinacion]
+      parameters:
+        - name: usuarioId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Retirado.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /zona:
     get:
       tags: [Zona]
@@ -56,12 +282,74 @@ paths:
       security: []
       x-papeles: [publico]
       responses:
-        "200":
+        '200':
           description: Zona.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Zona"
+                $ref: '#/components/schemas/Zona'
+  /zona/regla-de-asignacion:
+    get:
+      tags: [Zona]
+      operationId: obtenerReglaDeAsignacion
+      summary: Regla de asignación vigente, en lenguaje llano.
+      security: []
+      x-papeles: [publico]
+      responses:
+        '200':
+          description: Regla.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReglaDeAsignacion'
+    put:
+      tags: [Zona]
+      operationId: cambiarReglaDeAsignacion
+      summary: Publica una nueva versión de la regla.
+      description: Cambiar los límites exige haber cambiado antes la política de asignación y haberla comunicado.
+        Queda en la auditoría.
+      x-papeles: [coordinacion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReglaDeAsignacion'
+      responses:
+        '200':
+          description: Nueva versión vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReglaDeAsignacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /zona/regla-de-asignacion/historial:
+    get:
+      tags: [Zona]
+      operationId: listarReglasDeAsignacion
+      summary: Versiones anteriores de la regla.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Versiones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReglaDeAsignacion'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
   /zona/servicio:
     put:
       tags: [Zona]
@@ -76,16 +364,45 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CambioServicio"
+              $ref: '#/components/schemas/CambioServicio'
       responses:
-        "200":
+        '200':
           description: Estado actualizado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EstadoServicio"
-        "403":
-          $ref: "#/components/responses/SinPermiso"
+                $ref: '#/components/schemas/EstadoServicio'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /zona/servicio/historial:
+    get:
+      tags: [Zona]
+      operationId: listarCambiosDeServicio
+      summary: Historial de suspensiones y reducciones.
+      x-papeles: [despacho, coordinacion, vigilancia]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Cambios, del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CambioServicioRegistrado'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
   /negocios:
     get:
       tags: [Catálogo]
@@ -94,14 +411,390 @@ paths:
       security: []
       x-papeles: [publico]
       responses:
-        "200":
+        '200':
           description: Lista de negocios.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Negocio"
+                  $ref: '#/components/schemas/Negocio'
+    post:
+      tags: [Catálogo]
+      operationId: darDeAltaNegocio
+      summary: Da de alta un negocio.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltaNegocio'
+      responses:
+        '201':
+          description: Negocio creado, cerrado hasta que complete sus datos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Negocio'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}:
+    get:
+      tags: [Catálogo]
+      operationId: obtenerNegocio
+      summary: Un negocio.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - &id004
+          $ref: '#/components/parameters/negocioId'
+      responses:
+        '200':
+          description: Negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Negocio'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    patch:
+      tags: [Catálogo]
+      operationId: cambiarNegocio
+      summary: Cambia datos del negocio, o lo abre y lo cierra.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioNegocio'
+      responses:
+        '200':
+          description: Negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Negocio'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: 'No puede abrir: le falta el alta en la pasarela o los datos fiscales.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/alta-en-pasarela:
+    post:
+      tags: [Catálogo]
+      operationId: iniciarAltaEnPasarela
+      summary: Genera el enlace para verificar la cuenta del negocio en la pasarela.
+      description: La venta se abona en esa cuenta. El sistema no ve los datos bancarios.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      responses:
+        '201':
+          description: Enlace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnlaceDeAlta'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /negocios/{negocioId}/avisos:
+    get:
+      tags: [Catálogo]
+      operationId: obtenerDestinoDeAvisos
+      summary: Dónde recibe el negocio los avisos de cambios.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      responses:
+        '200':
+          description: Destino.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DestinoDeAvisos'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    put:
+      tags: [Catálogo]
+      operationId: cambiarDestinoDeAvisos
+      summary: Configura la dirección que recibe los avisos.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DestinoDeAvisos'
+      responses:
+        '200':
+          description: Destino, con el secreto para verificar la firma.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DestinoDeAvisos'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/claves:
+    get:
+      tags: [Catálogo]
+      operationId: listarClaves
+      summary: Claves de integración del negocio.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Claves, sin su valor.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClaveDeIntegracion'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      tags: [Catálogo]
+      operationId: crearClave
+      summary: Crea una clave de integración.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre:
+                  type: string
+      responses:
+        '201':
+          description: Clave. Su valor solo se muestra en esta respuesta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaveDeIntegracion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/claves/{claveId}:
+    delete:
+      tags: [Catálogo]
+      operationId: revocarClave
+      summary: Revoca una clave. Deja de valer de inmediato.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - name: claveId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Revocada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /negocios/{negocioId}/clientes:
+    get:
+      tags: [Catálogo]
+      operationId: listarClientesDelNegocio
+      summary: Clientes que han pedido a este negocio.
+      description: Son del negocio. Ni la coordinación ni otros negocios tienen esta lista.
+      x-papeles: [negocio]
+      parameters:
+        - *id004
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Clientes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteDeNegocio'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /negocios/{negocioId}/datos-privados:
+    get:
+      tags: [Catálogo]
+      operationId: obtenerDatosPrivados
+      summary: Datos fiscales y de contacto del negocio.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      responses:
+        '200':
+          description: Datos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatosPrivadosNegocio'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    put:
+      tags: [Catálogo]
+      operationId: cambiarDatosPrivados
+      summary: Sustituye los datos fiscales y de contacto.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosPrivadosNegocio'
+      responses:
+        '200':
+          description: Datos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatosPrivadosNegocio'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/horario:
+    put:
+      tags: [Catálogo]
+      operationId: cambiarHorario
+      summary: Sustituye el horario semanal.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/TramoHorario'
+      responses:
+        '200':
+          description: Horario.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TramoHorario'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/linea-base:
+    put:
+      tags: [Catálogo]
+      operationId: registrarLineaBase
+      summary: Registra la situación del negocio antes de entrar.
+      description: Sirve para medir el ahorro real. Es un dato del negocio y no se comparte con los demás.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineaBase'
+      responses:
+        '200':
+          description: Línea base.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineaBase'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /negocios/{negocioId}/productos:
     get:
       tags: [Catálogo]
@@ -110,18 +803,366 @@ paths:
       security: []
       x-papeles: [publico]
       parameters:
-        - $ref: "#/components/parameters/negocioId"
+        - $ref: '#/components/parameters/negocioId'
       responses:
-        "200":
+        '200':
           description: Productos.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Producto"
-        "404":
-          $ref: "#/components/responses/NoEncontrado"
+                  $ref: '#/components/schemas/Producto'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      tags: [Catálogo]
+      operationId: crearProducto
+      summary: Añade un producto al menú.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoProducto'
+      responses:
+        '201':
+          description: Producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/productos/{productoId}:
+    patch:
+      tags: [Catálogo]
+      operationId: cambiarProducto
+      summary: Cambia un producto o su disponibilidad.
+      description: Cada negocio fija sus precios. El sistema no sugiere precios a partir de los de otros.
+      security:
+        - sesion: []
+        - clave: []
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - &id005
+          name: productoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioProducto'
+      responses:
+        '200':
+          description: Producto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Producto'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+    delete:
+      tags: [Catálogo]
+      operationId: retirarProducto
+      summary: Retira un producto del menú.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - *id005
+      responses:
+        '204':
+          description: Retirado. Los pedidos anteriores conservan su copia.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /clientes/yo:
+    get:
+      tags: [Clientes]
+      operationId: obtenerMiCuenta
+      summary: Datos de la cuenta de quien llama.
+      x-papeles: [cliente]
+      responses:
+        '200':
+          description: Cuenta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    patch:
+      tags: [Clientes]
+      operationId: cambiarMiCuenta
+      summary: Cambia el nombre o el correo.
+      x-papeles: [cliente]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioCliente'
+      responses:
+        '200':
+          description: Cuenta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+    delete:
+      tags: [Clientes]
+      operationId: cancelarMiCuenta
+      summary: Cancela la cuenta y anonimiza sus datos.
+      x-papeles: [cliente]
+      responses:
+        '202':
+          description: Solicitud registrada. Se conserva lo que la ley obligue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudDeDerechos'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /clientes/yo/consentimientos:
+    get:
+      tags: [Clientes]
+      operationId: listarMisConsentimientos
+      summary: Qué promociones he aceptado y de quién.
+      x-papeles: [cliente]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Consentimientos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Consentimiento'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /clientes/yo/direcciones:
+    get:
+      tags: [Clientes]
+      operationId: listarMisDirecciones
+      summary: Direcciones guardadas.
+      x-papeles: [cliente]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Direcciones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DireccionGuardada'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Clientes]
+      operationId: guardarDireccion
+      summary: Guarda una dirección.
+      x-papeles: [cliente]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DireccionGuardada'
+      responses:
+        '201':
+          description: Dirección.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DireccionGuardada'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /clientes/yo/direcciones/{direccionId}:
+    delete:
+      tags: [Clientes]
+      operationId: borrarDireccion
+      summary: Borra una dirección guardada.
+      x-papeles: [cliente]
+      parameters:
+        - name: direccionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Borrada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /clientes/yo/exportacion:
+    post:
+      tags: [Clientes]
+      operationId: exportarMisDatos
+      summary: Pide una copia de los datos propios.
+      x-papeles: [cliente, reparto]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      responses:
+        '202':
+          description: En preparación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeExportacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /solicitudes-de-derechos:
+    get:
+      tags: [Clientes]
+      operationId: listarSolicitudesDeDerechos
+      summary: Solicitudes y sus plazos.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: estado
+          in: query
+          schema:
+            type: string
+            enum: [recibida, en_curso, atendida, rechazada]
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Solicitudes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudDeDerechos'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Clientes]
+      operationId: presentarSolicitudDeDerechos
+      summary: Presenta una solicitud de acceso, rectificación, cancelación u oposición.
+      description: No exige cuenta. La identidad se verifica antes de atenderla.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeDerechos'
+      responses:
+        '201':
+          description: Recibida, con su plazo de respuesta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudDeDerechos'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /solicitudes-de-derechos/{solicitudId}:
+    patch:
+      tags: [Clientes]
+      operationId: resolverSolicitudDeDerechos
+      summary: Registra la respuesta a una solicitud.
+      x-papeles: [coordinacion]
+      parameters:
+        - name: solicitudId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolucionDeDerechos'
+      responses:
+        '200':
+          description: Solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudDeDerechos'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /cotizaciones:
     post:
       tags: [Pedidos]
@@ -138,69 +1179,111 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SolicitudCotizacion"
+              $ref: '#/components/schemas/SolicitudCotizacion'
       responses:
-        "201":
+        '201':
           description: Cotización.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Cotizacion"
-        "422":
-          $ref: "#/components/responses/NoProcesable"
+                $ref: '#/components/schemas/Cotizacion'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /pedidos:
-    post:
-      tags: [Pedidos]
-      operationId: crearPedido
-      summary: Crea un pedido a partir de una cotización.
-      security: []
-      x-papeles: [publico]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SolicitudPedido"
-      responses:
-        "201":
-          description: Pedido creado. Si el pago es con tarjeta, incluye el enlace de pago de la pasarela.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PedidoCreado"
-        "409":
-          description: La cotización caducó o el servicio está suspendido.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Problema"
-        "422":
-          $ref: "#/components/responses/NoProcesable"
     get:
       tags: [Pedidos]
       operationId: listarPedidos
       summary: Pedidos visibles para quien llama.
-      description: Un negocio ve los suyos; el despacho, los que tienen entrega en curso.
-      x-papeles: [negocio, despacho, coordinacion]
+      description: Un cliente ve los suyos; un negocio, los suyos; el despacho, los que tienen entrega en curso.
+      x-papeles: [cliente, negocio, despacho, coordinacion]
       parameters:
         - name: estado
           in: query
           schema:
-            $ref: "#/components/schemas/EstadoPedido"
+            $ref: '#/components/schemas/EstadoPedido'
         - name: desde
           in: query
           schema:
             type: string
             format: date-time
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
       responses:
-        "200":
+        '200':
           description: Pedidos.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Pedido"
+                  $ref: '#/components/schemas/Pedido'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Pedidos]
+      operationId: crearPedido
+      summary: Crea un pedido a partir de una cotización.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudPedido'
+      responses:
+        '201':
+          description: Pedido creado. Si el pago es con tarjeta, incluye el enlace de pago de la pasarela.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoCreado'
+        '409':
+          description: La cotización caducó o el servicio está suspendido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /pedidos/manuales:
+    post:
+      tags: [Pedidos]
+      operationId: registrarPedidoManual
+      summary: Registra un pedido tomado por teléfono o durante una caída.
+      description: No pasa por la pasarela. Sirve para que los indicadores y las entregas queden completos.
+      security:
+        - sesion: []
+        - clave: []
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoManual'
+      responses:
+        '201':
+          description: Pedido registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /pedidos/{pedidoId}:
     get:
       tags: [Pedidos]
@@ -208,16 +1291,20 @@ paths:
       summary: Un pedido.
       x-papeles: [cliente, negocio, despacho, coordinacion]
       parameters:
-        - $ref: "#/components/parameters/pedidoId"
+        - $ref: '#/components/parameters/pedidoId'
       responses:
-        "200":
+        '200':
           description: Pedido.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Pedido"
-        "404":
-          $ref: "#/components/responses/NoEncontrado"
+                $ref: '#/components/schemas/Pedido'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /pedidos/{pedidoId}/transiciones:
     post:
       tags: [Pedidos]
@@ -226,26 +1313,34 @@ paths:
       description: Las transiciones permitidas y quién puede hacer cada una están en el documento de estados.
       x-papeles: [cliente, negocio, despacho]
       parameters:
-        - $ref: "#/components/parameters/pedidoId"
+        - $ref: '#/components/parameters/pedidoId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TransicionPedido"
+              $ref: '#/components/schemas/TransicionPedido'
       responses:
-        "200":
+        '200':
           description: Pedido actualizado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Pedido"
-        "409":
+                $ref: '#/components/schemas/Pedido'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
           description: Transición no permitida desde el estado actual.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Problema"
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /seguimiento/{token}:
     get:
       tags: [Pedidos]
@@ -263,14 +1358,160 @@ paths:
           schema:
             type: string
       responses:
-        "200":
+        '200':
           description: Estado del pedido.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Seguimiento"
-        "404":
-          $ref: "#/components/responses/NoEncontrado"
+                $ref: '#/components/schemas/Seguimiento'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /seguimiento/{token}/eventos:
+    get:
+      tags: [Pedidos]
+      operationId: seguirPedidoEnVivo
+      summary: Flujo de eventos del seguimiento de un pedido.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Flujo de eventos del servidor. Cada evento lleva un `Seguimiento`.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/Seguimiento'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /seguimiento/{token}/reclamacion:
+    post:
+      tags: [Pedidos]
+      operationId: presentarReclamacion
+      summary: El cliente reclama sobre su pedido desde el enlace de seguimiento.
+      description: El enlace sigue valiendo para reclamar durante el plazo que fije la zona después de la entrega.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - &id007
+          name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reclamacion'
+      responses:
+        '201':
+          description: Reclamación registrada. Responde una sola persona de atención.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidenciaRegistrada'
+        '404': &id008
+          $ref: '#/components/responses/NoEncontrado'
+        '422': *id006
+  /seguimiento/{token}/valoracion:
+    put:
+      tags: [Pedidos]
+      operationId: valorarPedido
+      summary: El cliente valora su pedido.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Valoracion'
+      responses:
+        '200':
+          description: Valoración guardada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Valoracion'
+        '404': *id008
+        '422': *id006
+  /entregas:
+    get:
+      tags: [Entregas]
+      operationId: listarEntregas
+      summary: Entregas visibles para quien llama.
+      description: Quien reparte ve solo las que tiene asignadas y en curso.
+      x-papeles: [negocio, reparto, despacho, coordinacion]
+      parameters:
+        - name: estado
+          in: query
+          schema:
+            $ref: '#/components/schemas/EstadoEntrega'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Entregas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entrega'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Entregas]
+      operationId: solicitarEntrega
+      summary: Solicita una entrega.
+      description: |
+        Es la operación central del servicio de reparto. La usan el canal de pedidos,
+        al aceptarse un pedido, y los comercios que piden reparto directamente.
+        Quien la solicita no elige a la persona que reparte.
+      security:
+        - clave: []
+        - sesion: []
+      x-papeles: [negocio, despacho]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrega'
+      responses:
+        '201':
+          description: Entrega creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: Servicio suspendido o sin capacidad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /entregas/cotizaciones:
     post:
       tags: [Entregas]
@@ -286,68 +1527,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SolicitudCotizacionEntrega"
+              $ref: '#/components/schemas/SolicitudCotizacionEntrega'
       responses:
-        "201":
+        '201':
           description: Cotización de entrega.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CotizacionEntrega"
-        "422":
-          $ref: "#/components/responses/NoProcesable"
-  /entregas:
-    post:
-      tags: [Entregas]
-      operationId: solicitarEntrega
-      summary: Solicita una entrega.
-      description: |
-        Es la operación central del servicio de reparto. La usan el canal de pedidos,
-        al aceptarse un pedido, y los comercios que piden reparto directamente.
-        Quien la solicita no elige a la persona que reparte.
-      security:
-        - clave: []
-        - sesion: []
-      x-papeles: [negocio, despacho]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SolicitudEntrega"
-      responses:
-        "201":
-          description: Entrega creada.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Entrega"
-        "409":
-          description: Servicio suspendido o sin capacidad.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Problema"
-    get:
-      tags: [Entregas]
-      operationId: listarEntregas
-      summary: Entregas visibles para quien llama.
-      description: Quien reparte ve solo las que tiene asignadas y en curso.
-      x-papeles: [negocio, reparto, despacho, coordinacion]
-      parameters:
-        - name: estado
-          in: query
-          schema:
-            $ref: "#/components/schemas/EstadoEntrega"
-      responses:
-        "200":
-          description: Entregas.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Entrega"
+                $ref: '#/components/schemas/CotizacionEntrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /entregas/{entregaId}:
     get:
       tags: [Entregas]
@@ -355,16 +1548,20 @@ paths:
       summary: Una entrega.
       x-papeles: [negocio, reparto, despacho, coordinacion]
       parameters:
-        - $ref: "#/components/parameters/entregaId"
+        - $ref: '#/components/parameters/entregaId'
       responses:
-        "200":
+        '200':
           description: Entrega.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Entrega"
-        "404":
-          $ref: "#/components/responses/NoEncontrado"
+                $ref: '#/components/schemas/Entrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /entregas/{entregaId}/asignacion:
     put:
       tags: [Entregas]
@@ -375,27 +1572,101 @@ paths:
         queda registrada como autora. Ver el documento de despacho.
       x-papeles: [despacho]
       parameters:
-        - $ref: "#/components/parameters/entregaId"
+        - $ref: '#/components/parameters/entregaId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Asignacion"
+              $ref: '#/components/schemas/Asignacion'
       responses:
-        "200":
+        '200':
           description: Entrega asignada.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Entrega"
-        "409":
+                $ref: '#/components/schemas/Entrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
           description: La persona no tiene turno abierto, tiene un documento vencido o supera el límite de carga.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Problema"
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /entregas/{entregaId}/cancelacion:
+    post:
+      tags: [Entregas]
+      operationId: cancelarEntrega
+      summary: Cancela una entrega.
+      security:
+        - sesion: []
+        - clave: []
+      x-papeles: [negocio, despacho]
+      parameters:
+        - &id009
+          $ref: '#/components/parameters/entregaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelacionEntrega'
+      responses:
+        '200':
+          description: Entrega cancelada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: 'Ya está recogida: se registra como no entregada, con incidencia.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /entregas/{entregaId}/eventos:
+    get:
+      tags: [Entregas]
+      operationId: listarEventosEntrega
+      summary: Historial de una entrega.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/entregaId'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Eventos en orden.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoEntrega'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     post:
       tags: [Entregas]
       operationId: registrarEventoEntrega
@@ -405,79 +1676,425 @@ paths:
         Rechazar con motivo no tiene consecuencias para quien reparte.
       x-papeles: [reparto, despacho]
       parameters:
-        - $ref: "#/components/parameters/entregaId"
+        - $ref: '#/components/parameters/entregaId'
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NuevoEventoEntrega"
+              $ref: '#/components/schemas/NuevoEventoEntrega'
       responses:
-        "201":
+        '201':
           description: Evento registrado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Entrega"
-        "409":
+                $ref: '#/components/schemas/Entrega'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
           description: El evento no corresponde al estado actual.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Problema"
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /entregas/{entregaId}/explicacion:
     get:
       tags: [Entregas]
-      operationId: listarEventosEntrega
-      summary: Historial de una entrega.
-      x-papeles: [negocio, despacho, coordinacion]
+      operationId: explicarAsignacion
+      summary: Por qué se asignó una entrega a quien se asignó.
+      x-papeles: [reparto, despacho, coordinacion, vigilancia]
       parameters:
-        - $ref: "#/components/parameters/entregaId"
+        - *id009
       responses:
-        "200":
-          description: Eventos en orden.
+        '200':
+          description: Explicación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplicacionDeAsignacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /entregas/{entregaId}/propuesta:
+    get:
+      tags: [Entregas]
+      operationId: obtenerPropuestaDeAsignacion
+      summary: Propuesta del sistema para una entrega sin asignar.
+      description: El sistema propone. La asignación la confirma o la cambia una persona, salvo que la zona tenga
+        la asignación automática activada.
+      x-papeles: [despacho]
+      parameters:
+        - *id009
+      responses:
+        '200':
+          description: Propuesta y alternativas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropuestaDeAsignacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /viajes:
+    get:
+      tags: [Entregas]
+      operationId: listarViajes
+      summary: Viajes abiertos o en ruta.
+      x-papeles: [reparto, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Viajes. Quien reparte ve solo los suyos.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/EventoEntrega"
+                  $ref: '#/components/schemas/Viaje'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /viajes/{viajeId}:
+    get:
+      tags: [Entregas]
+      operationId: obtenerViaje
+      summary: Un viaje con sus entregas en orden.
+      x-papeles: [reparto, despacho, coordinacion]
+      parameters:
+        - name: viajeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Viaje.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Viaje'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /personas-reparto:
     get:
       tags: [Flota]
       operationId: listarPersonasReparto
       summary: Personas que reparten.
       x-papeles: [despacho, coordinacion, vigilancia]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
       responses:
-        "200":
+        '200':
           description: Personas.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/PersonaReparto"
+                  $ref: '#/components/schemas/PersonaReparto'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Flota]
+      operationId: darDeAltaPersonaReparto
+      summary: Da de alta a una persona que reparte.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltaPersonaReparto'
+      responses:
+        '201':
+          description: Persona. No puede abrir turno hasta tener alta en seguridad social, documentos y capacitación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonaReparto'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /personas-reparto/{personaId}:
+    get:
+      tags: [Flota]
+      operationId: obtenerPersonaReparto
+      summary: Una persona que reparte.
+      x-papeles: [reparto, despacho, coordinacion, vigilancia]
+      parameters:
+        - &id010
+          $ref: '#/components/parameters/personaId'
+      responses:
+        '200':
+          description: Persona. Quien reparte solo puede pedir la suya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonaReparto'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    patch:
+      tags: [Flota]
+      operationId: cambiarPersonaReparto
+      summary: Cambia datos, alta en seguridad social, capacitación o estado.
+      x-papeles: [coordinacion]
+      parameters:
+        - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioPersonaReparto'
+      responses:
+        '200':
+          description: Persona.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonaReparto'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /personas-reparto/{personaId}/documentos:
+    get:
+      tags: [Flota]
+      operationId: listarDocumentos
+      summary: Documentos de una persona y sus vencimientos.
+      x-papeles: [reparto, coordinacion, vigilancia]
+      parameters:
+        - *id010
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Documentos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Documento'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     put:
       tags: [Flota]
       operationId: registrarDocumento
       summary: Registra o renueva un documento verificado.
       x-papeles: [coordinacion]
       parameters:
-        - $ref: "#/components/parameters/personaId"
+        - $ref: '#/components/parameters/personaId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Documento"
+              $ref: '#/components/schemas/Documento'
       responses:
-        "200":
+        '200':
           description: Documento registrado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Documento"
+                $ref: '#/components/schemas/Documento'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /personas-reparto/{personaId}/ubicaciones:
+    get:
+      tags: [Flota]
+      operationId: listarUbicaciones
+      summary: Ubicaciones que se conservan de una persona.
+      description: Quien reparte puede ver las suyas. La coordinación debe indicar un motivo, que queda en la auditoría.
+      x-papeles: [reparto, coordinacion]
+      parameters:
+        - *id010
+        - name: motivo
+          in: query
+          description: Obligatorio para la coordinación.
+          schema:
+            type: string
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Posiciones de los últimos 30 días.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Posicion'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /solicitudes-de-cambio-de-turno:
+    get:
+      tags: [Flota]
+      operationId: listarSolicitudesDeCambioDeTurno
+      summary: Solicitudes de cambio de turno.
+      x-papeles: [reparto, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Solicitudes. Quien reparte ve solo las suyas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudDeCambioDeTurno'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /solicitudes-de-cambio-de-turno/{solicitudId}:
+    patch:
+      tags: [Flota]
+      operationId: resolverCambioDeTurno
+      summary: Acepta o rechaza una solicitud de cambio.
+      x-papeles: [coordinacion]
+      parameters:
+        - name: solicitudId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolucionDeCambioDeTurno'
+      responses:
+        '200':
+          description: Solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudDeCambioDeTurno'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /turnos:
+    get:
+      tags: [Flota]
+      operationId: listarTurnos
+      summary: Turnos trabajados.
+      x-papeles: [reparto, despacho, coordinacion, vigilancia]
+      parameters:
+        - name: persona_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: estado
+          in: query
+          schema:
+            type: string
+            enum: [abierto, en_pausa, cerrado]
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Turnos. Quien reparte ve solo los suyos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Turno'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Flota]
       operationId: abrirTurno
@@ -486,26 +2103,213 @@ paths:
         Se rechaza si la persona no tiene alta en la seguridad social registrada, si
         tiene un documento vencido o si no completó la revisión diaria.
       x-papeles: [reparto]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AperturaTurno"
+              $ref: '#/components/schemas/AperturaTurno'
       responses:
-        "201":
+        '201':
           description: Turno abierto.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Turno"
-        "409":
+                $ref: '#/components/schemas/Turno'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
           description: No se cumplen las condiciones para abrir turno.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Problema"
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /turnos-planificados:
+    get:
+      tags: [Flota]
+      operationId: listarTurnosPlanificados
+      summary: Cuadrante de turnos.
+      x-papeles: [reparto, despacho, coordinacion]
+      parameters:
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: hasta
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Turnos planificados. Quien reparte ve solo los suyos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TurnoPlanificado'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      tags: [Flota]
+      operationId: planificarTurno
+      summary: Añade un turno al cuadrante.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnoPlanificado'
+      responses:
+        '201':
+          description: Turno planificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoPlanificado'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: Supera la jornada máxima o no respeta el descanso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /turnos-planificados/{turnoPlanificadoId}:
+    patch:
+      tags: [Flota]
+      operationId: cambiarTurnoPlanificado
+      summary: Cambia un turno del cuadrante.
+      x-papeles: [coordinacion]
+      parameters:
+        - &id011
+          name: turnoPlanificadoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnoPlanificado'
+      responses:
+        '200':
+          description: Turno planificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoPlanificado'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: Supera la jornada máxima o no respeta el descanso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+    delete:
+      tags: [Flota]
+      operationId: quitarTurnoPlanificado
+      summary: Quita un turno del cuadrante.
+      x-papeles: [coordinacion]
+      parameters:
+        - *id011
+      responses:
+        '204':
+          description: Quitado.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /turnos-planificados/{turnoPlanificadoId}/solicitudes-de-cambio:
+    post:
+      tags: [Flota]
+      operationId: pedirCambioDeTurno
+      summary: Pide cambiar un turno propio.
+      x-papeles: [reparto]
+      parameters:
+        - *id011
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudDeCambioDeTurno'
+      responses:
+        '201':
+          description: Solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudDeCambioDeTurno'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /turnos/{turnoId}:
+    get:
+      tags: [Flota]
+      operationId: obtenerTurno
+      summary: Un turno.
+      x-papeles: [reparto, despacho, coordinacion, vigilancia]
+      parameters:
+        - name: turnoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Turno.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turno'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     patch:
       tags: [Flota]
       operationId: actualizarTurno
@@ -523,95 +2327,500 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CambioTurno"
+              $ref: '#/components/schemas/CambioTurno'
       responses:
-        "200":
+        '200':
           description: Turno actualizado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Turno"
-  /pedidos/{pedidoId}/reembolsos:
+                $ref: '#/components/schemas/Turno'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /ubicaciones:
     post:
-      tags: [Pagos]
-      operationId: reembolsar
-      summary: Reembolsa todo o parte de un pedido.
-      description: El reembolso sale de la cuenta del beneficiario que responde. El sistema solo da la orden a la pasarela.
-      x-papeles: [negocio, despacho, coordinacion]
-      parameters:
-        - $ref: "#/components/parameters/pedidoId"
+      tags: [Flota]
+      operationId: enviarPosiciones
+      summary: Envía posiciones del turno en curso.
+      x-papeles: [reparto]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SolicitudReembolso"
+              $ref: '#/components/schemas/LotePosiciones'
       responses:
-        "201":
-          description: Reembolso ordenado.
+        '204':
+          description: Recibidas.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: 'Sin turno abierto o en pausa: no se aceptan posiciones.'
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Reembolso"
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /conciliaciones:
+    get:
+      tags: [Pagos]
+      operationId: listarConciliaciones
+      summary: Conciliaciones diarias y sus diferencias.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Conciliaciones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conciliacion'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /contracargos:
+    get:
+      tags: [Pagos]
+      operationId: listarContracargos
+      summary: Contracargos abiertos.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Contracargos. Un negocio ve solo los suyos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contracargo'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /contracargos/{contracargoId}/evidencia:
+    get:
+      tags: [Pagos]
+      operationId: obtenerEvidenciaDeContracargo
+      summary: Reúne la evidencia para responder un contracargo.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - name: contracargoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Evidencia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenciaDeContracargo'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /liquidaciones-efectivo:
+    get:
+      tags: [Pagos]
+      operationId: listarLiquidaciones
+      summary: Liquidaciones de efectivo.
+      x-papeles: [negocio, reparto, despacho, coordinacion]
+      parameters:
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Liquidaciones. Cada quien ve las suyas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LiquidacionEfectivo'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Pagos]
       operationId: registrarLiquidacion
       summary: Registra la entrega de efectivo de una persona a un negocio.
       description: La confirma quien recibe el efectivo. Es el recibo de la liquidación.
       x-papeles: [negocio, despacho]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LiquidacionEfectivo"
+              $ref: '#/components/schemas/LiquidacionEfectivo'
       responses:
-        "201":
+        '201':
           description: Liquidación registrada.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LiquidacionEfectivo"
+                $ref: '#/components/schemas/LiquidacionEfectivo'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /negocios/{negocioId}/resumenes:
+    get:
+      tags: [Pagos]
+      operationId: listarResumenesDePeriodo
+      summary: Datos para las facturas de reparto y de cuota de un negocio.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+        - name: periodo
+          in: query
+          description: Año y mes.
+          schema:
+            type: string
+            pattern: ^[0-9]{4}-[0-9]{2}$
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Resúmenes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ResumenDePeriodo'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /pedidos/{pedidoId}/pago:
+    get:
+      tags: [Pagos]
+      operationId: obtenerPago
+      summary: Pago de un pedido y cómo se dividió.
+      x-papeles: [cliente, negocio, coordinacion]
+      parameters:
+        - &id012
+          $ref: '#/components/parameters/pedidoId'
+      responses:
+        '200':
+          description: Pago.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pago'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /pedidos/{pedidoId}/reembolsos:
+    get:
+      tags: [Pagos]
+      operationId: listarReembolsos
+      summary: Reembolsos de un pedido.
+      x-papeles: [cliente, negocio, coordinacion]
+      parameters:
+        - *id012
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Reembolsos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reembolso'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      tags: [Pagos]
+      operationId: reembolsar
+      summary: Reembolsa todo o parte de un pedido.
+      description: El reembolso sale de la cuenta del beneficiario que responde. El sistema solo da la orden a la
+        pasarela.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/pedidoId'
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudReembolso'
+      responses:
+        '201':
+          description: Reembolso ordenado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reembolso'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /incidencias:
+    get:
+      tags: [Incidencias]
+      operationId: listarIncidencias
+      summary: Incidencias de servicio.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - name: resuelta
+          in: query
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Incidencias. Un negocio ve solo las de sus pedidos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IncidenciaRegistrada'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Incidencias]
       operationId: registrarIncidencia
       summary: Registra una incidencia de servicio y su compensación.
       x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Incidencia"
+              $ref: '#/components/schemas/Incidencia'
       responses:
-        "201":
+        '201':
           description: Incidencia registrada.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Incidencia"
+                $ref: '#/components/schemas/Incidencia'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /incidencias/{incidenciaId}:
+    patch:
+      tags: [Incidencias]
+      operationId: resolverIncidencia
+      summary: Fija el responsable y la compensación de una incidencia.
+      x-papeles: [despacho, coordinacion]
+      parameters:
+        - name: incidenciaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolucionDeIncidencia'
+      responses:
+        '200':
+          description: Incidencia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidenciaRegistrada'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /reportes-incidente:
+    get:
+      tags: [Incidencias]
+      operationId: listarReportesIncidente
+      summary: Reportes de accidentes, asaltos y casi accidentes.
+      description: Cada consulta queda en la auditoría.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Reportes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReporteIncidenteRegistrado'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Incidencias]
       operationId: registrarReporteIncidente
       summary: Registra un accidente, un casi accidente, un asalto o una agresión.
       description: Acceso restringido. Para los indicadores solo se usan el tipo, la gravedad y el periodo.
       x-papeles: [reparto, despacho, coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ReporteIncidente"
+              $ref: '#/components/schemas/ReporteIncidente'
       responses:
-        "201":
+        '201':
           description: Reporte registrado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ReporteIncidente"
+                $ref: '#/components/schemas/ReporteIncidente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /reportes-incidente/{reporteId}:
+    get:
+      tags: [Incidencias]
+      operationId: obtenerReporteIncidente
+      summary: Un reporte de incidente.
+      x-papeles: [reparto, coordinacion, vigilancia]
+      parameters:
+        - &id013
+          name: reporteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reporte. Quien reparte solo puede pedir los suyos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteIncidenteRegistrado'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /reportes-incidente/{reporteId}/revision:
+    put:
+      tags: [Incidencias]
+      operationId: revisarReporteIncidente
+      summary: Registra la revisión del caso y qué se cambia.
+      x-papeles: [coordinacion]
+      parameters:
+        - *id013
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionDeIncidente'
+      responses:
+        '200':
+          description: Reporte.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteIncidenteRegistrado'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /consentimientos:
     post:
       tags: [Personas]
@@ -619,25 +2828,30 @@ paths:
       summary: Registra la aceptación de una finalidad opcional.
       security: []
       x-papeles: [publico]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Consentimiento"
+              $ref: '#/components/schemas/Consentimiento'
       responses:
-        "201":
+        '201':
           description: Consentimiento registrado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Consentimiento"
+                $ref: '#/components/schemas/Consentimiento'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /consentimientos/{consentimientoId}:
     delete:
       tags: [Personas]
       operationId: retirarConsentimiento
       summary: Retira un consentimiento. Tiene efecto inmediato.
-      description: "No borra el registro: anota la fecha de retirada, para poder acreditarla."
+      description: 'No borra el registro: anota la fecha de retirada, para poder acreditarla. Admite el enlace de
+        baja de un mensaje, sin sesión.'
       security: []
       x-papeles: [publico]
       parameters:
@@ -648,9 +2862,35 @@ paths:
             type: string
             format: uuid
       responses:
-        "204":
+        '204':
           description: Retirado.
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
   /medidas:
+    get:
+      tags: [Personas]
+      operationId: listarMedidas
+      summary: Medidas disciplinarias.
+      x-papeles: [reparto, coordinacion, vigilancia]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Medidas. Quien reparte ve solo las suyas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Medida'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
     post:
       tags: [Personas]
       operationId: registrarMedida
@@ -659,19 +2899,27 @@ paths:
         El sistema no genera medidas de forma automática. Esta operación exige la
         conducta concreta, la regla incumplida y la identidad de quien decide.
       x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Medida"
+              $ref: '#/components/schemas/Medida'
       responses:
-        "201":
+        '201':
           description: Medida registrada y comunicada.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Medida"
+                $ref: '#/components/schemas/Medida'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /medidas/{medidaId}/revision:
     post:
       tags: [Personas]
@@ -685,6 +2933,7 @@ paths:
           schema:
             type: string
             format: uuid
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       requestBody:
         required: true
         content:
@@ -696,12 +2945,168 @@ paths:
                 motivo:
                   type: string
       responses:
-        "201":
+        '201':
           description: Revisión abierta.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Medida"
+                $ref: '#/components/schemas/Medida'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+    put:
+      tags: [Personas]
+      operationId: resolverRevisionDeMedida
+      summary: Resuelve la revisión de una medida.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: medidaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolucionDeMedida'
+      responses:
+        '200':
+          description: Medida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medida'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: Quien revisa es quien decidió la medida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
+  /auditoria:
+    get:
+      tags: [Datos]
+      operationId: listarAuditoria
+      summary: Registro de auditoría.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: accion
+          in: query
+          schema:
+            type: string
+        - name: autor
+          in: query
+          schema:
+            type: string
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Entradas, de la más reciente a la más antigua.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EntradaDeAuditoria'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /eventos:
+    get:
+      tags: [Datos]
+      operationId: recibirEventos
+      summary: Flujo de eventos en tiempo real.
+      description: 'Cada sesión recibe solo lo que puede ver: un negocio, sus pedidos; quien reparte, sus entregas;
+        el despacho, la operación. Admite `Last-Event-ID` para reanudar.'
+      x-papeles: [negocio, reparto, despacho, coordinacion]
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          description: Último evento recibido, para reanudar sin pérdidas.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Flujo de eventos del servidor. Cada evento es un `Evento`.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/Evento'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /indicadores/publicados:
+    get:
+      tags: [Datos]
+      operationId: listarInformesPublicados
+      summary: Informes trimestrales publicados por la zona.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limite'
+      responses:
+        '200':
+          description: Informes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InformePublicado'
+          headers:
+            X-PARL-Cursor-Siguiente:
+              $ref: '#/components/headers/CursorSiguiente'
+  /indicadores/tablero-semanal:
+    get:
+      tags: [Datos]
+      operationId: obtenerTableroSemanal
+      summary: Tablero de la semana y estado de las compuertas.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: semana
+          in: query
+          description: Lunes de la semana.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Tablero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableroSemanal'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
   /indicadores/trimestrales:
     get:
       tags: [Datos]
@@ -723,16 +3128,81 @@ paths:
             minimum: 1
             maximum: 4
       responses:
-        "200":
+        '200':
           description: Informe.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/InformeTrimestral"
+                $ref: '#/components/schemas/InformeTrimestral'
             text/csv:
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /indicadores/trimestrales/publicacion:
+    post:
+      tags: [Datos]
+      operationId: publicarInformeTrimestral
+      summary: Publica el informe de un trimestre.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: '#/components/parameters/clave_de_idempotencia'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anio, trimestre]
+              properties:
+                anio:
+                  type: integer
+                trimestre:
+                  type: integer
+                  minimum: 1
+                  maximum: 4
+      responses:
+        '201':
+          description: Publicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InformePublicado'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: El informe no pasa la validación de `indicadores/validar.py`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          $ref: '#/components/responses/NoProcesable'
   /negocios/{negocioId}/exportacion:
+    get:
+      tags: [Datos]
+      operationId: consultarExportacionNegocio
+      summary: Estado de la última exportación pedida.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - *id004
+      responses:
+        '200':
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeExportacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     post:
       tags: [Datos]
       operationId: exportarDatosNegocio
@@ -740,21 +3210,100 @@ paths:
       description: Para el derecho de salida de la carta de principios. Queda registrada en la auditoría.
       x-papeles: [negocio, coordinacion]
       parameters:
-        - $ref: "#/components/parameters/negocioId"
+        - $ref: '#/components/parameters/negocioId'
+        - $ref: '#/components/parameters/clave_de_idempotencia'
       responses:
-        "202":
+        '202':
           description: Exportación en preparación.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  estado:
-                    type: string
-                    enum: [en_preparacion, lista]
-                  enlace:
-                    type: [string, "null"]
-                    format: uri
+                $ref: '#/components/schemas/EstadoDeExportacion'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /avisos/flota/{proveedor}:
+    post:
+      tags: [Avisos entrantes]
+      operationId: recibirAvisoDeFlota
+      summary: Recibe un aviso de una flota externa.
+      description: Los estados del proveedor se traducen a los del contrato. Sin firma válida no se procesa nada.
+        Los avisos repetidos no tienen efecto.
+      security: &id014
+        - firma: []
+      x-papeles: [proveedor]
+      parameters:
+        - name: proveedor
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoDeProveedor'
+      responses:
+        '200':
+          description: Recibido.
+        '401':
+          description: Firma ausente o no válida. El aviso se descarta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /avisos/mensajeria:
+    post:
+      tags: [Avisos entrantes]
+      operationId: recibirAvisoDeMensajeria
+      summary: Recibe un aviso de el proveedor de mensajería.
+      description: Mensajes entrantes, bajas de promociones y estados de envío. Sin firma válida no se procesa nada.
+        Los avisos repetidos no tienen efecto.
+      security: *id014
+      x-papeles: [proveedor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoDeProveedor'
+      responses:
+        '200':
+          description: Recibido.
+        '401':
+          description: Firma ausente o no válida. El aviso se descarta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /avisos/pasarela:
+    post:
+      tags: [Avisos entrantes]
+      operationId: recibirAvisoDePasarela
+      summary: Recibe un aviso de la pasarela de pagos.
+      description: Es la única vía por la que cambia el estado de un pago. Sin firma válida no se procesa nada.
+        Los avisos repetidos no tienen efecto.
+      security: *id014
+      x-papeles: [proveedor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoDeProveedor'
+      responses:
+        '200':
+          description: Recibido.
+        '401':
+          description: Firma ausente o no válida. El aviso se descarta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problema'
 webhooks:
   pedidoCambio:
     post:
@@ -764,9 +3313,9 @@ webhooks:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AvisoPedido"
+              $ref: '#/components/schemas/AvisoPedido'
       responses:
-        "200":
+        '200':
           description: Recibido.
   entregaCambio:
     post:
@@ -776,9 +3325,9 @@ webhooks:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AvisoEntrega"
+              $ref: '#/components/schemas/AvisoEntrega'
       responses:
-        "200":
+        '200':
           description: Recibido.
 components:
   securitySchemes:
@@ -792,6 +3341,12 @@ components:
       in: header
       name: X-PARL-Clave
       description: Clave de integración de un negocio, para su punto de venta o su sitio.
+    firma:
+      type: apiKey
+      in: header
+      name: X-PARL-Firma
+      description: Firma del proveedor sobre el cuerpo del aviso. Cada adaptador la verifica con el método de su
+        proveedor.
   parameters:
     negocioId:
       name: negocioId
@@ -821,25 +3376,64 @@ components:
       schema:
         type: string
         format: uuid
+    cursor:
+      name: cursor
+      in: query
+      description: Valor de `X-PARL-Cursor-Siguiente` de la página anterior.
+      schema:
+        type: string
+    limite:
+      name: limite
+      in: query
+      description: Elementos por página.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    clave_de_idempotencia:
+      name: Idempotency-Key
+      in: header
+      description: 'Repetir la llamada con la misma clave no crea un duplicado: devuelve el resultado de la primera.'
+      schema:
+        type: string
+        maxLength: 100
   responses:
     NoEncontrado:
       description: No existe o no es visible para quien llama.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Problema"
+            $ref: '#/components/schemas/Problema'
     SinPermiso:
       description: El papel de quien llama no permite esta operación.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Problema"
+            $ref: '#/components/schemas/Problema'
     NoProcesable:
       description: Los datos no son válidos.
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/Problema"
+            $ref: '#/components/schemas/Problema'
+    SinSesion:
+      description: Hace falta una sesión válida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+    DemasiadasSolicitudes:
+      description: Demasiadas solicitudes. Reintentar más tarde.
+      headers:
+        Retry-After:
+          description: Segundos de espera.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problema'
   schemas:
     Problema:
       type: object
@@ -879,7 +3473,7 @@ components:
         referencias:
           type: string
         punto:
-          $ref: "#/components/schemas/Punto"
+          $ref: '#/components/schemas/Punto'
     Contacto:
       type: object
       required: [nombre, telefono]
@@ -901,11 +3495,11 @@ components:
         poligono:
           type: array
           items:
-            $ref: "#/components/schemas/Punto"
+            $ref: '#/components/schemas/Punto'
         horario:
           type: string
         servicio:
-          $ref: "#/components/schemas/EstadoServicio"
+          $ref: '#/components/schemas/EstadoServicio'
         operador_del_canal:
           type: string
         prestador_del_reparto:
@@ -924,7 +3518,7 @@ components:
           type: string
           enum: [normal, reducido, suspendido]
         motivo:
-          type: [string, "null"]
+          type: [string, 'null']
         desde:
           type: string
           format: date-time
@@ -960,11 +3554,15 @@ components:
           type: string
           description: Razón social o nombre de quien vende, para que el cliente sepa a quién le compra.
         direccion:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         abierto:
           type: boolean
         minutos_de_preparacion:
           type: integer
+        horario:
+          type: array
+          items:
+            $ref: '#/components/schemas/TramoHorario'
     Producto:
       type: object
       required: [id, nombre, precio]
@@ -978,7 +3576,7 @@ components:
           type: string
         precio:
           allOf:
-            - $ref: "#/components/schemas/Importe"
+            - $ref: '#/components/schemas/Importe'
           description: Con impuestos.
         disponible:
           type: boolean
@@ -1011,12 +3609,12 @@ components:
           type: array
           minItems: 1
           items:
-            $ref: "#/components/schemas/LineaCarrito"
+            $ref: '#/components/schemas/LineaCarrito'
         modalidad:
           type: string
           enum: [a_domicilio, recoger]
         destino:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
     Cotizacion:
       type: object
       required: [id, subtotal, envio, total, valida_hasta]
@@ -1025,9 +3623,9 @@ components:
           type: string
           format: uuid
         subtotal:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         envio:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         otros_cargos:
           type: array
           description: Vacío salvo que la zona configure un cargo. Todo cargo aparece aquí, nunca después.
@@ -1038,9 +3636,9 @@ components:
               concepto:
                 type: string
               importe:
-                $ref: "#/components/schemas/Importe"
+                $ref: '#/components/schemas/Importe'
         total:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         minutos_estimados:
           type: integer
         fuera_de_zona:
@@ -1056,13 +3654,13 @@ components:
           type: string
           format: uuid
         contacto:
-          $ref: "#/components/schemas/Contacto"
+          $ref: '#/components/schemas/Contacto'
         forma_de_pago:
           type: string
           enum: [tarjeta, efectivo]
         propina:
           allOf:
-            - $ref: "#/components/schemas/Importe"
+            - $ref: '#/components/schemas/Importe'
           description: Voluntaria. El valor por defecto es cero. Va íntegra a quien reparte.
           default: 0
         acepta_terminos:
@@ -1074,9 +3672,23 @@ components:
           items:
             type: string
             enum: [promociones_del_negocio, promociones_del_canal]
+        datos_fiscales:
+          $ref: '#/components/schemas/DatosFiscales'
+        terminos_version:
+          type: string
+          description: Versión de los términos que se mostró al cliente.
     EstadoPedido:
       type: string
-      enum: [pendiente_de_pago, pendiente_de_aceptacion, aceptado, listo, en_camino, entregado, rechazado, cancelado, no_entregado]
+      enum:
+        - pendiente_de_pago
+        - pendiente_de_aceptacion
+        - aceptado
+        - listo
+        - en_camino
+        - entregado
+        - rechazado
+        - cancelado
+        - no_entregado
     Pedido:
       type: object
       required: [id, numero, negocio_id, estado, total]
@@ -1091,19 +3703,19 @@ components:
           type: string
           format: uuid
         estado:
-          $ref: "#/components/schemas/EstadoPedido"
+          $ref: '#/components/schemas/EstadoPedido'
         lineas:
           type: array
           items:
-            $ref: "#/components/schemas/LineaCarrito"
+            $ref: '#/components/schemas/LineaCarrito'
         subtotal:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         envio:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         propina:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         total:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         forma_de_pago:
           type: string
           enum: [tarjeta, efectivo]
@@ -1111,19 +3723,23 @@ components:
           type: string
           format: date-time
         entrega_id:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uuid
         creado_en:
           type: string
           format: date-time
+        origen:
+          type: string
+          enum: [canal, mensajeria, manual]
+          description: Por dónde entró el pedido.
     PedidoCreado:
       type: object
       required: [pedido, enlace_de_seguimiento]
       properties:
         pedido:
-          $ref: "#/components/schemas/Pedido"
+          $ref: '#/components/schemas/Pedido'
         enlace_de_pago:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uri
           description: De la pasarela. El sistema no recibe el dinero.
         enlace_de_seguimiento:
@@ -1148,16 +3764,16 @@ components:
         numero:
           type: string
         estado:
-          $ref: "#/components/schemas/EstadoPedido"
+          $ref: '#/components/schemas/EstadoPedido'
         hora_prometida:
           type: string
           format: date-time
         nombre_de_quien_entrega:
-          type: [string, "null"]
+          type: [string, 'null']
         posicion:
           oneOf:
-            - $ref: "#/components/schemas/Punto"
-            - type: "null"
+            - $ref: '#/components/schemas/Punto'
+            - type: 'null'
         contacto_de_atencion:
           type: string
     SolicitudCotizacionEntrega:
@@ -1165,9 +3781,9 @@ components:
       required: [origen, destino]
       properties:
         origen:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         destino:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         lista_a_las:
           type: string
           format: date-time
@@ -1180,7 +3796,7 @@ components:
           format: uuid
         tarifa:
           allOf:
-            - $ref: "#/components/schemas/Importe"
+            - $ref: '#/components/schemas/Importe'
           description: Por entrega, sin impuestos. No depende del valor de la mercancía.
         minutos_estimados:
           type: integer
@@ -1200,17 +3816,17 @@ components:
           type: string
           format: uuid
         origen:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         destino:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         contacto_destino:
-          $ref: "#/components/schemas/Contacto"
+          $ref: '#/components/schemas/Contacto'
         lista_a_las:
           type: string
           format: date-time
         cobro_en_efectivo:
           allOf:
-            - $ref: "#/components/schemas/Importe"
+            - $ref: '#/components/schemas/Importe'
           description: Importe que quien reparte debe cobrar al entregar. Cero si ya está pagado.
           default: 0
         contenido:
@@ -1230,33 +3846,33 @@ components:
           type: string
           format: uuid
         pedido_id:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uuid
         estado:
-          $ref: "#/components/schemas/EstadoEntrega"
+          $ref: '#/components/schemas/EstadoEntrega'
         proveedor:
           type: string
           enum: [propio, externo]
         persona_id:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uuid
           description: Solo visible para despacho y coordinación.
         viaje_id:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uuid
         origen:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         destino:
-          $ref: "#/components/schemas/Direccion"
+          $ref: '#/components/schemas/Direccion'
         tarifa:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         cobro_en_efectivo:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         lista_a_las:
           type: string
           format: date-time
         entregada_en:
-          type: [string, "null"]
+          type: [string, 'null']
           format: date-time
     Asignacion:
       type: object
@@ -1280,10 +3896,24 @@ components:
       properties:
         tipo:
           type: string
-          enum: [llegada_al_negocio, recogida, entregada, intento_fallido, rechazada_por_reparto, interrumpida_por_riesgo]
+          enum:
+            - llegada_al_negocio
+            - recogida
+            - entregada
+            - intento_fallido
+            - rechazada_por_reparto
+            - interrumpida_por_riesgo
         motivo:
           type: string
-          enum: [seguridad, clima, averia, limite_de_carga, fin_de_turno, cliente_ausente, direccion_incorrecta, otro]
+          enum:
+            - seguridad
+            - clima
+            - averia
+            - limite_de_carga
+            - fin_de_turno
+            - cliente_ausente
+            - direccion_incorrecta
+            - otro
         nota:
           type: string
         prueba:
@@ -1295,7 +3925,7 @@ components:
             valor:
               type: string
         efectivo_cobrado:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
     EventoEntrega:
       type: object
       required: [tipo, momento]
@@ -1309,7 +3939,7 @@ components:
           type: string
           enum: [sistema, reparto, despacho, negocio, proveedor_externo]
         motivo:
-          type: [string, "null"]
+          type: [string, 'null']
     PersonaReparto:
       type: object
       required: [id, nombre, relacion, puede_abrir_turno]
@@ -1326,7 +3956,7 @@ components:
           type: string
           enum: [motocicleta, bicicleta, bicicleta_electrica, a_pie]
         alta_seguridad_social:
-          type: [string, "null"]
+          type: [string, 'null']
           format: date
         puede_abrir_turno:
           type: boolean
@@ -1358,7 +3988,7 @@ components:
           type: boolean
           const: true
         efectivo_inicial:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
     CambioTurno:
       type: object
       required: [accion]
@@ -1385,7 +4015,7 @@ components:
           type: string
           format: date-time
         fin:
-          type: [string, "null"]
+          type: [string, 'null']
           format: date-time
         minutos_trabajados:
           type: integer
@@ -1393,7 +4023,7 @@ components:
           type: integer
           description: Tiempo en turno sin entrega asignada. Cuenta como tiempo de trabajo.
         efectivo_en_mano:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         tope_de_efectivo_alcanzado:
           type: boolean
     SolicitudReembolso:
@@ -1401,7 +4031,7 @@ components:
       required: [importe, motivo, a_cargo_de]
       properties:
         importe:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         motivo:
           type: string
         a_cargo_de:
@@ -1415,7 +4045,7 @@ components:
           type: string
           format: uuid
         importe:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         estado:
           type: string
           enum: [ordenado, completado, fallido]
@@ -1430,7 +4060,7 @@ components:
           type: string
           format: uuid
         importe:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
         entregas:
           type: array
           items:
@@ -1451,9 +4081,18 @@ components:
         pedido_id:
           type: string
           format: uuid
-        tipo:
+        tipo: &id015
           type: string
-          enum: [producto_faltante, producto_equivocado, producto_danado, retraso, no_entregado, bolsa_abierta, cobro, trato, otro]
+          enum:
+            - producto_faltante
+            - producto_equivocado
+            - producto_danado
+            - retraso
+            - no_entregado
+            - bolsa_abierta
+            - cobro
+            - trato
+            - otro
         descripcion:
           type: string
         responsable:
@@ -1462,7 +4101,7 @@ components:
         compensacion:
           type: string
         costo:
-          $ref: "#/components/schemas/Importe"
+          $ref: '#/components/schemas/Importe'
     ReporteIncidente:
       type: object
       required: [tipo, gravedad, momento]
@@ -1477,7 +4116,7 @@ components:
           type: string
           format: date-time
         lugar:
-          $ref: "#/components/schemas/Punto"
+          $ref: '#/components/schemas/Punto'
         descripcion:
           type: string
         contexto:
@@ -1492,7 +4131,7 @@ components:
           type: string
           format: uuid
         negocio_id:
-          type: [string, "null"]
+          type: [string, 'null']
           format: uuid
         finalidad:
           type: string
@@ -1504,7 +4143,7 @@ components:
           type: string
           format: date-time
         retirado_en:
-          type: [string, "null"]
+          type: [string, 'null']
           format: date-time
     Medida:
       type: object
@@ -1542,6 +4181,8 @@ components:
             resultado:
               type: string
               enum: [pendiente, confirmada, modificada, anulada]
+            motivo:
+              type: string
     InformeTrimestral:
       type: object
       description: Mismos campos que `indicadores/plantilla-trimestral.csv`.
@@ -1565,7 +4206,7 @@ components:
           type: string
           format: uuid
         estado:
-          $ref: "#/components/schemas/EstadoPedido"
+          $ref: '#/components/schemas/EstadoPedido'
         momento:
           type: string
           format: date-time
@@ -1577,9 +4218,1082 @@ components:
           type: string
           format: uuid
         estado:
-          $ref: "#/components/schemas/EstadoEntrega"
+          $ref: '#/components/schemas/EstadoEntrega'
         momento:
           type: string
           format: date-time
         referencia_externa:
-          type: [string, "null"]
+          type: [string, 'null']
+    SolicitudCodigo:
+      type: object
+      required: [telefono]
+      properties:
+        telefono:
+          type: string
+          examples: ['+525512345678']
+          description: En formato internacional.
+    InicioSesion:
+      type: object
+      required: [telefono, codigo]
+      properties:
+        telefono:
+          type: string
+        codigo:
+          type: string
+          minLength: 6
+          maxLength: 6
+          description: Código de un solo uso recibido por mensajería.
+        papel:
+          type: string
+          enum: [cliente, negocio, reparto, despacho, coordinacion, vigilancia]
+          description: Papel con el que se quiere entrar. Por defecto, cliente.
+        negocio_id:
+          type: string
+          format: uuid
+          description: Obligatorio si la persona tiene el papel negocio en más de uno.
+    Sesion:
+      type: object
+      required: [papel, caduca_en]
+      properties:
+        token:
+          type: string
+          description: Solo se devuelve al iniciar sesión.
+        papel:
+          type: string
+          enum: [cliente, negocio, reparto, despacho, coordinacion, vigilancia]
+        negocio_id:
+          type: [string, 'null']
+          format: uuid
+        persona_id:
+          type: [string, 'null']
+          format: uuid
+        caduca_en:
+          type: string
+          format: date-time
+        papeles_disponibles:
+          type: array
+          description: Otros papeles con los que esta persona puede entrar.
+          items:
+            type: object
+            required: [papel]
+            properties:
+              papel:
+                type: string
+                enum: [cliente, negocio, reparto, despacho, coordinacion, vigilancia]
+              negocio_id:
+                type: [string, 'null']
+                format: uuid
+        falta_segundo_factor:
+          type: boolean
+          description: Si es verdadero, la sesión solo sirve para verificar el segundo factor.
+    Usuario:
+      type: object
+      description: Permiso de una persona para entrar con un papel. Los clientes no necesitan uno.
+      required: [telefono, papel]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        telefono:
+          type: string
+        papel:
+          type: string
+          enum: [negocio, reparto, despacho, coordinacion, vigilancia]
+        negocio_id:
+          type: [string, 'null']
+          format: uuid
+          description: Obligatorio para el papel negocio.
+        persona_id:
+          type: [string, 'null']
+          format: uuid
+          description: Obligatorio para el papel reparto.
+        segundo_factor:
+          type: boolean
+          description: Obligatorio para coordinación y vigilancia.
+        otorgado_por:
+          type: string
+        otorgado_en:
+          type: string
+          format: date-time
+        retirado_en:
+          type: [string, 'null']
+          format: date-time
+    ReglaDeAsignacion:
+      type: object
+      description: Regla de asignación vigente. No admite parámetros sobre rechazos, velocidad ni datos personales.
+      required: [version, texto, parametros]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        vigente_desde:
+          type: string
+          format: date-time
+        texto:
+          type: string
+          description: La regla en lenguaje llano, tal como se comunica a quien reparte.
+        parametros:
+          type: object
+          required: [entregas_simultaneas_maximas, retraso_maximo_por_agrupacion_min]
+          properties:
+            entregas_simultaneas_maximas:
+              type: integer
+              minimum: 1
+              maximum: 5
+            retraso_maximo_por_agrupacion_min:
+              type: integer
+              minimum: 0
+              maximum: 30
+            distancia_maxima_entre_origenes_m:
+              type: integer
+              minimum: 0
+            desbordamiento_automatico:
+              type: boolean
+        aprobada_por:
+          type: string
+          description: Órgano o persona que aprobó el cambio.
+        cambiada_por:
+          type: string
+    CambioServicioRegistrado:
+      type: object
+      required: [estado, desde, decidida_por]
+      properties:
+        estado:
+          type: string
+          enum: [normal, reducido, suspendido]
+        motivo:
+          type: [string, 'null']
+        nota:
+          type: [string, 'null']
+        minutos_adicionales:
+          type: integer
+          minimum: 0
+        decidida_por:
+          type: string
+        desde:
+          type: string
+          format: date-time
+    AltaNegocio:
+      type: object
+      required: [nombre_comercial, titular, direccion]
+      properties:
+        nombre_comercial:
+          type: string
+          maxLength: 120
+        titular:
+          type: string
+          description: Razón social o nombre de quien vende.
+        direccion:
+          $ref: '#/components/schemas/Direccion'
+        minutos_de_preparacion:
+          type: integer
+          minimum: 0
+          maximum: 240
+    CambioNegocio:
+      type: object
+      properties:
+        nombre_comercial:
+          type: string
+          maxLength: 120
+        direccion:
+          $ref: '#/components/schemas/Direccion'
+        abierto:
+          type: boolean
+          description: Deja de recibir pedidos sin cambiar el horario.
+        minutos_de_preparacion:
+          type: integer
+          minimum: 0
+          maximum: 240
+        activo:
+          type: boolean
+          description: Solo coordinación. Un negocio inactivo no aparece en el canal.
+      additionalProperties: false
+    DatosPrivadosNegocio:
+      type: object
+      description: Visible solo para el propio negocio y la coordinación.
+      required: [razon_social]
+      properties:
+        razon_social:
+          type: string
+        registro_de_contribuyentes:
+          type: string
+        telefono_de_contacto:
+          type: string
+        correo_de_facturacion:
+          type: string
+          format: email
+        alta_en_pasarela:
+          type: string
+          enum: [pendiente, en_revision, completa, rechazada]
+          description: Solo lectura.
+    TramoHorario:
+      type: object
+      required: [dia, abre, cierra]
+      properties:
+        dia:
+          type: string
+          enum: [lunes, martes, miercoles, jueves, viernes, sabado, domingo]
+        abre:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        cierra:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+    NuevoProducto:
+      type: object
+      required: [nombre, precio]
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type: string
+        precio:
+          allOf:
+            - $ref: '#/components/schemas/Importe'
+          description: Con impuestos.
+        disponible:
+          type: boolean
+          default: true
+        alergenos:
+          type: array
+          items:
+            type: string
+        es_alcohol:
+          type: boolean
+          default: false
+        orden:
+          type: integer
+          minimum: 0
+    CambioProducto:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+        descripcion:
+          type: string
+        precio:
+          allOf:
+            - $ref: '#/components/schemas/Importe'
+          description: Con impuestos.
+        disponible:
+          type: boolean
+        alergenos:
+          type: array
+          items:
+            type: string
+        es_alcohol:
+          type: boolean
+        orden:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    ClaveDeIntegracion:
+      type: object
+      required: [id, nombre, creada_en]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+          description: Para qué se usa, por ejemplo el punto de venta.
+        clave:
+          type: string
+          description: Solo se muestra una vez, al crearla. El sistema guarda su resumen.
+        ultimos_caracteres:
+          type: string
+        creada_en:
+          type: string
+          format: date-time
+        ultimo_uso:
+          type: [string, 'null']
+          format: date-time
+        revocada_en:
+          type: [string, 'null']
+          format: date-time
+    DestinoDeAvisos:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Dirección del sistema del negocio que recibe los avisos.
+        eventos:
+          type: array
+          items:
+            type: string
+            enum: [pedido, entrega]
+        secreto:
+          type: string
+          description: Para verificar la firma de los avisos. Solo se muestra al configurarlo.
+        ultimo_fallo:
+          type: [string, 'null']
+          format: date-time
+    EnlaceDeAlta:
+      type: object
+      description: Enlace de la pasarela para que el negocio complete su verificación.
+      required: [enlace]
+      properties:
+        enlace:
+          type: string
+          format: uri
+        caduca_en:
+          type: string
+          format: date-time
+    LineaBase:
+      type: object
+      description: Situación del negocio antes de entrar. Mismos campos que `operacion/plantillas/linea-base-negocios.csv`.
+      required: [fecha_del_dato]
+      properties:
+        fecha_del_dato:
+          type: string
+          format: date
+      additionalProperties: true
+    ClienteDeNegocio:
+      type: object
+      description: Cliente que ha pedido a este negocio.
+      required: [cliente_id, nombre, pedidos]
+      properties:
+        cliente_id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        telefono:
+          type: string
+        pedidos:
+          type: integer
+          minimum: 1
+        ultimo_pedido:
+          type: string
+          format: date-time
+        acepta_promociones:
+          type: boolean
+    Cliente:
+      type: object
+      required: [id, nombre, telefono]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        telefono:
+          type: string
+        correo:
+          type: [string, 'null']
+          format: email
+    CambioCliente:
+      type: object
+      properties:
+        nombre:
+          type: string
+        correo:
+          type: [string, 'null']
+          format: email
+      additionalProperties: false
+    DireccionGuardada:
+      allOf:
+        - $ref: '#/components/schemas/Direccion'
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        etiqueta:
+          type: string
+          examples: [Casa]
+    DatosFiscales:
+      type: object
+      description: Para la factura de la venta, que emite el negocio. El sistema solo los traslada.
+      required: [registro_de_contribuyentes, nombre, codigo_postal]
+      properties:
+        registro_de_contribuyentes:
+          type: string
+        nombre:
+          type: string
+        codigo_postal:
+          type: string
+        regimen:
+          type: string
+        uso:
+          type: string
+        correo:
+          type: string
+          format: email
+    PedidoManual:
+      type: object
+      description: Pedido tomado fuera del canal y registrado después.
+      required: [negocio_id, lineas, contacto, forma_de_pago, tomado_en]
+      properties:
+        negocio_id:
+          type: string
+          format: uuid
+        lineas:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/LineaCarrito'
+        contacto:
+          $ref: '#/components/schemas/Contacto'
+        destino:
+          $ref: '#/components/schemas/Direccion'
+        forma_de_pago:
+          type: string
+          enum: [efectivo, tarjeta_en_el_negocio]
+        tomado_en:
+          type: string
+          format: date-time
+          description: Cuándo se tomó el pedido.
+        motivo:
+          type: string
+          enum: [telefono, caida_del_sistema, mostrador]
+    CancelacionEntrega:
+      type: object
+      required: [motivo]
+      properties:
+        motivo:
+          type: string
+          enum: [pedido_cancelado, cliente_no_localizable, servicio_suspendido, error, otro]
+        nota:
+          type: string
+    Candidatura:
+      type: object
+      required: [persona_id, elegible]
+      properties:
+        persona_id:
+          type: string
+          format: uuid
+        elegible:
+          type: boolean
+        motivo_de_descarte:
+          type: [string, 'null']
+          enum:
+            - en_pausa
+            - limite_de_carga
+            - tope_de_efectivo
+            - fin_de_jornada
+            - retrasaria_otra_entrega
+            - vehiculo_no_apto
+            - null
+        minutos_hasta_el_negocio:
+          type: integer
+          minimum: 0
+        entregas_en_curso:
+          type: integer
+          minimum: 0
+        minutos_sin_entrega:
+          type: integer
+          minimum: 0
+    PropuestaDeAsignacion:
+      type: object
+      required: [entrega_id, regla_version, candidaturas]
+      properties:
+        entrega_id:
+          type: string
+          format: uuid
+        regla_version:
+          type: integer
+        propuesta:
+          $ref: '#/components/schemas/Asignacion'
+        viaje_propuesto:
+          type: [string, 'null']
+          format: uuid
+        candidaturas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidatura'
+        costo_flota_externa:
+          allOf:
+            - $ref: '#/components/schemas/Importe'
+          description: Si nadie de la flota propia puede tomarla a tiempo.
+    ExplicacionDeAsignacion:
+      type: object
+      description: Qué alternativas había y por qué se eligió una. Quien reparte solo ve su propia candidatura.
+      required: [entrega_id, regla_version, decidida_por, momento]
+      properties:
+        entrega_id:
+          type: string
+          format: uuid
+        regla_version:
+          type: integer
+        momento:
+          type: string
+          format: date-time
+        decidida_por:
+          type: string
+          description: El sistema o la persona del despacho que cambió la propuesta.
+        motivo_del_cambio:
+          type: [string, 'null']
+        explicacion:
+          type: string
+          description: En lenguaje llano.
+        candidaturas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidatura'
+    Viaje:
+      type: object
+      required: [id, persona_id, entregas]
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum: [abierto, en_ruta, cerrado]
+        entregas:
+          type: array
+          description: En el orden de entrega.
+          items:
+            $ref: '#/components/schemas/Entrega'
+    AltaPersonaReparto:
+      type: object
+      required: [nombre, telefono, relacion, vehiculo]
+      properties:
+        nombre:
+          type: string
+        telefono:
+          type: string
+        relacion:
+          type: string
+          enum: [empleo, socio_cooperativa]
+        vehiculo:
+          type: string
+          enum: [motocicleta, bicicleta, bicicleta_electrica, a_pie]
+        alta_seguridad_social:
+          type: string
+          format: date
+        contacto_de_emergencia:
+          $ref: '#/components/schemas/Contacto'
+    CambioPersonaReparto:
+      type: object
+      properties:
+        nombre:
+          type: string
+        telefono:
+          type: string
+        vehiculo:
+          type: string
+          enum: [motocicleta, bicicleta, bicicleta_electrica, a_pie]
+        alta_seguridad_social:
+          type: string
+          format: date
+        baja_seguridad_social:
+          type: string
+          format: date
+        capacitacion_completa_el:
+          type: string
+          format: date
+        contacto_de_emergencia:
+          $ref: '#/components/schemas/Contacto'
+        estado:
+          type: string
+          enum: [activa, de_baja_temporal, baja]
+      additionalProperties: false
+    TurnoPlanificado:
+      type: object
+      required: [persona_id, inicio, fin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: string
+          format: uuid
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        tipo:
+          type: string
+          enum: [comida, cena, completo, guardia]
+        publicado_en:
+          type: string
+          format: date-time
+          description: Los turnos se publican con la antelación que fije la política.
+        horas_semanales_resultantes:
+          type: number
+          description: Solo lectura. Se rechaza si supera la jornada máxima.
+    SolicitudDeCambioDeTurno:
+      type: object
+      required: [motivo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        turno_planificado_id:
+          type: string
+          format: uuid
+        motivo:
+          type: string
+        propuesta:
+          type: string
+          description: 'Qué cambio pide: otro horario, intercambio con otra persona o ausencia.'
+        estado:
+          type: string
+          enum: [pendiente, aceptada, rechazada]
+        resuelta_por:
+          type: string
+        respuesta:
+          type: string
+    ResolucionDeCambioDeTurno:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [aceptada, rechazada]
+        respuesta:
+          type: string
+    Posicion:
+      type: object
+      required: [momento, punto]
+      properties:
+        momento:
+          type: string
+          format: date-time
+        punto:
+          $ref: '#/components/schemas/Punto'
+        precision_metros:
+          type: integer
+          minimum: 0
+    LotePosiciones:
+      type: object
+      description: Solo se acepta con un turno abierto y sin pausa. Permite enviar en lote tras recuperar la señal.
+      required: [posiciones]
+      properties:
+        posiciones:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/Posicion'
+    Pago:
+      type: object
+      required: [id, pedido_id, forma, estado, total, reparto]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pedido_id:
+          type: string
+          format: uuid
+        forma:
+          type: string
+          enum: [tarjeta, efectivo, tarjeta_en_el_negocio]
+        estado:
+          type: string
+          enum: [creado, confirmado, fallido, reembolsado_parcial, reembolsado, en_disputa]
+        total:
+          $ref: '#/components/schemas/Importe'
+        referencia_en_pasarela:
+          type: [string, 'null']
+        ultimos_digitos:
+          type: [string, 'null']
+          pattern: ^[0-9]{4}$
+        reparto:
+          type: array
+          description: Cómo se dividió el cobro. El canal nunca recibe la venta.
+          items:
+            type: object
+            required: [concepto, beneficiario, importe]
+            properties:
+              concepto:
+                type: string
+                enum: [venta, envio, propina]
+              beneficiario:
+                type: string
+                enum: [negocio, reparto]
+              importe:
+                $ref: '#/components/schemas/Importe'
+    Contracargo:
+      type: object
+      required: [id, pedido_id, importe, estado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pedido_id:
+          type: string
+          format: uuid
+        importe:
+          $ref: '#/components/schemas/Importe'
+        motivo:
+          type: string
+        estado:
+          type: string
+          enum: [abierto, respondido, ganado, perdido]
+        responde:
+          type: string
+          enum: [negocio, reparto]
+          description: Quien recibió el dinero.
+        responder_antes_de:
+          type: string
+          format: date-time
+    EvidenciaDeContracargo:
+      type: object
+      required: [pedido_id]
+      properties:
+        pedido_id:
+          type: string
+          format: uuid
+        cotizacion:
+          $ref: '#/components/schemas/Cotizacion'
+        terminos_aceptados_version:
+          type: string
+        eventos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoEntrega'
+        prueba_de_entrega:
+          type: object
+          properties:
+            tipo:
+              type: string
+            valor:
+              type: string
+    ResumenDePeriodo:
+      type: object
+      description: Datos para la factura de un periodo. El sistema no emite comprobantes fiscales.
+      required: [negocio_id, concepto, desde, hasta, importe]
+      properties:
+        negocio_id:
+          type: string
+          format: uuid
+        concepto:
+          type: string
+          enum: [servicio_de_reparto, cuota_del_canal]
+        emisor:
+          type: string
+          description: Quien factura este concepto.
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        entregas:
+          type: integer
+          minimum: 0
+        importe:
+          allOf:
+            - $ref: '#/components/schemas/Importe'
+          description: Sin impuestos.
+        impuesto:
+          $ref: '#/components/schemas/Importe'
+        detalle:
+          type: array
+          items:
+            type: object
+            required: [entrega_id, tarifa]
+            properties:
+              entrega_id:
+                type: string
+                format: uuid
+              tarifa:
+                $ref: '#/components/schemas/Importe'
+    Conciliacion:
+      type: object
+      description: Comparación diaria entre la pasarela, el efectivo y el sistema. Ningún importe se corrige solo.
+      required: [fecha, estado]
+      properties:
+        fecha:
+          type: string
+          format: date
+        estado:
+          type: string
+          enum: [cuadra, con_diferencias]
+        pagos_en_pasarela:
+          type: integer
+          minimum: 0
+        pagos_en_sistema:
+          type: integer
+          minimum: 0
+        diferencias:
+          type: array
+          items:
+            type: object
+            required: [tipo, referencia]
+            properties:
+              tipo:
+                type: string
+                enum:
+                  - pago_sin_pedido
+                  - pedido_sin_pago
+                  - importe_distinto
+                  - efectivo_sin_liquidar
+                  - liquidacion_con_diferencia
+              referencia:
+                type: string
+              importe:
+                type: integer
+                description: Centavos. Puede ser negativo.
+              revisada_por:
+                type: [string, 'null']
+    IncidenciaRegistrada:
+      allOf:
+        - $ref: '#/components/schemas/Incidencia'
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        a_cargo_de:
+          type: string
+          enum: [negocio, reparto, canal, nadie]
+        resuelta:
+          type: boolean
+        registrada_por:
+          type: string
+        registrada_en:
+          type: string
+          format: date-time
+    ResolucionDeIncidencia:
+      type: object
+      required: [responsable, a_cargo_de]
+      properties:
+        responsable:
+          type: string
+          enum: [negocio, reparto, cliente, canal]
+        a_cargo_de:
+          type: string
+          enum: [negocio, reparto, canal, nadie]
+        compensacion:
+          type: string
+        costo:
+          $ref: '#/components/schemas/Importe'
+        nota:
+          type: string
+    ReporteIncidenteRegistrado:
+      allOf:
+        - $ref: '#/components/schemas/ReporteIncidente'
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: [string, 'null']
+          format: uuid
+        registrado_por:
+          type: string
+        revision:
+          type: object
+          properties:
+            revisado_por:
+              type: string
+            revisado_en:
+              type: string
+              format: date-time
+            factores_del_servicio:
+              type: array
+              items:
+                type: string
+                enum: [presion_de_tiempo, turno_largo, ruta, tope_de_efectivo, vehiculo, clima, ninguno]
+            acciones:
+              type: string
+              description: Qué se cambia para que no se repita.
+    RevisionDeIncidente:
+      type: object
+      required: [factores_del_servicio, acciones]
+      properties:
+        factores_del_servicio:
+          type: array
+          items:
+            type: string
+            enum: [presion_de_tiempo, turno_largo, ruta, tope_de_efectivo, vehiculo, clima, ninguno]
+        acciones:
+          type: string
+    ResolucionDeMedida:
+      type: object
+      description: La registra una persona distinta de quien decidió la medida.
+      required: [resultado, motivo]
+      properties:
+        resultado:
+          type: string
+          enum: [confirmada, modificada, anulada]
+        motivo:
+          type: string
+    SolicitudDeDerechos:
+      type: object
+      required: [tipo, contacto]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [acceso, rectificacion, cancelacion, oposicion]
+        contacto:
+          $ref: '#/components/schemas/Contacto'
+        detalle:
+          type: string
+        estado:
+          type: string
+          enum: [recibida, en_curso, atendida, rechazada]
+        recibida_en:
+          type: string
+          format: date-time
+        responder_antes_de:
+          type: string
+          format: date-time
+          description: Según el plazo legal configurado en la zona.
+        respuesta:
+          type: string
+        atendida_por:
+          type: string
+    ResolucionDeDerechos:
+      type: object
+      required: [estado, respuesta]
+      properties:
+        estado:
+          type: string
+          enum: [en_curso, atendida, rechazada]
+        respuesta:
+          type: string
+    EntradaDeAuditoria:
+      type: object
+      required: [momento, autor, accion, recurso]
+      properties:
+        momento:
+          type: string
+          format: date-time
+        autor:
+          type: string
+        accion:
+          type: string
+        recurso:
+          type: string
+        detalles:
+          type: object
+          additionalProperties: true
+    TableroSemanal:
+      type: object
+      description: Mismos campos que `operacion/plantillas/tablero-semanal.csv`, agregados para la zona, y el estado
+        de cada compuerta de `operacion/07`.
+      required: [semana_inicio]
+      properties:
+        semana_inicio:
+          type: string
+          format: date
+        compuertas:
+          type: array
+          items:
+            type: object
+            required: [compuerta, condicion, cumplida]
+            properties:
+              compuerta:
+                type: string
+                enum: [A, B, C]
+              condicion:
+                type: string
+              valor:
+                type: number
+              umbral:
+                type: number
+              cumplida:
+                type: boolean
+      additionalProperties: true
+    InformePublicado:
+      type: object
+      required: [anio, trimestre, publicado_en]
+      properties:
+        anio:
+          type: integer
+        trimestre:
+          type: integer
+          minimum: 1
+          maximum: 4
+        publicado_en:
+          type: string
+          format: date-time
+        informe:
+          $ref: '#/components/schemas/InformeTrimestral'
+    EstadoDeExportacion:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [en_preparacion, lista, caducada]
+        enlace:
+          type: [string, 'null']
+          format: uri
+        caduca_en:
+          type: [string, 'null']
+          format: date-time
+    Evento:
+      type: object
+      description: Evento del flujo en tiempo real. Cada sesión recibe solo los eventos de lo que puede ver.
+      required: [tipo, momento]
+      properties:
+        tipo:
+          type: string
+          enum:
+            - pedido.creado
+            - pedido.cambio
+            - entrega.cambio
+            - entrega.asignada
+            - entrega.posicion
+            - turno.cambio
+            - servicio.cambio
+            - incidencia.registrada
+            - alerta.retraso
+            - alerta.proveedor
+          description: '`alerta.retraso` solo llega a despacho y coordinación, nunca a quien reparte.'
+        momento:
+          type: string
+          format: date-time
+        datos:
+          type: object
+          additionalProperties: true
+    AvisoDeProveedor:
+      type: object
+      additionalProperties: true
+      description: Cuerpo tal como lo envía el proveedor. El adaptador lo traduce después de verificar la firma.
+    SegundoFactor:
+      type: object
+      properties:
+        enlace_de_configuracion:
+          type: string
+          description: Dirección `otpauth` para la aplicación de códigos. Solo al configurarlo.
+        configurado_en:
+          type: string
+          format: date-time
+    Reclamacion:
+      type: object
+      description: Reclamación del cliente. Abre una incidencia con responsable por determinar.
+      required: [tipo]
+      properties:
+        tipo: *id015
+        descripcion:
+          type: string
+          maxLength: 1000
+    Valoracion:
+      type: object
+      description: Valoración del pedido en conjunto. No se atribuye a una persona ni interviene en la asignación.
+      required: [puntuacion]
+      properties:
+        puntuacion:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+          maxLength: 1000
+  headers:
+    CursorSiguiente:
+      description: Cursor de la página siguiente. Ausente en la última.
+      schema:
+        type: string
