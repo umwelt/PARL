@@ -1,0 +1,2 @@
+fecha,hora,numero_de_pedido,negocio,tipo,descripcion,responsable,compensacion_al_cliente,costo,quien_asume_el_costo,resuelta,accion_para_que_no_se_repita
+2027-02-03,14:20,A-0153,Ejemplo Taquería,producto faltante,Faltó una orden de tacos,negocio,reposición,85,negocio,sí,Lista de comprobación al empacar
