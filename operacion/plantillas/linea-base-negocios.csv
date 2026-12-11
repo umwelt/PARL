@@ -1,0 +1,2 @@
+negocio,tipo_de_cocina,direccion,dias_de_servicio_por_semana,pedidos_app_por_dia,pedidos_directos_por_dia,pedidos_para_recoger_por_dia,ticket_promedio,comision_app_porcentaje,sobreprecio_en_app_porcentaje,repartidores_propios,distancia_tipica_km,tiempo_de_preparacion_min,parte_en_efectivo_porcentaje,parte_comida_porcentaje,parte_cena_porcentaje,apps_que_usa,clausula_de_exclusividad,clausula_de_paridad_de_precios,fecha_del_dato
+Ejemplo Taquería,tacos,Calle Ejemplo 10,7,20,8,5,250,20,10,1,1.8,12,40,45,35,app1;app2,no,sin revisar,2027-01-15
