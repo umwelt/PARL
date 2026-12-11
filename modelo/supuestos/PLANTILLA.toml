@@ -1,0 +1,81 @@
+# PARL · Supuestos del modelo económico
+# Zona: PLANTILLA. Copia este archivo, renómbralo (ciudad-anio.toml) y sustituye cada valor.
+#
+# Cada valor es un DATO (con fuente en modelo/FUENTES.md) o un SUPUESTO
+# (estimación del ejercicio, a sustituir por datos reales de la zona).
+# Importes en pesos mexicanos (MXN), sin IVA salvo que se indique.
+
+[zona]
+nombre = "NOMBRE DE LA ZONA"
+anio = 2027
+moneda = "MXN"
+radio_km = 2.5                         # SUPUESTO
+
+[demanda]
+negocios = 12                          # SUPUESTO: negocios que arrancan
+pedidos_app_por_negocio_dia = 20       # SUPUESTO: pedidos diarios por apps, por negocio
+pedidos_directos_por_negocio_dia = 8   # SUPUESTO: pedidos directos actuales (teléfono, WhatsApp)
+conversion_final = 0.30                # SUPUESTO: parte de los pedidos de app que pasa al canal propio al final de la rampa
+semanas_rampa = [4, 8, 12]             # semanas en que se mide la rampa; la última es el final
+ticket_promedio = 250                  # SUPUESTO
+dias_operacion_mes = 30                # SUPUESTO
+
+# Reparto de los pedidos del día por franja. Las partes deben sumar 1.
+[franjas.comida]
+parte = 0.45                           # SUPUESTO
+horas = 3                              # 13:00 a 16:00
+pico = true
+
+[franjas.cena]
+parte = 0.35                           # SUPUESTO
+horas = 3                              # 19:00 a 22:00
+pico = true
+
+[franjas.valle]
+parte = 0.20                           # SUPUESTO
+horas = 4                              # resto del horario de servicio
+pico = false
+
+[comparacion]
+comision_app = 0.20                    # DATO: las apps cobran entre 15% y 30%; 20% es el caso de referencia
+envio_cliente = 25                     # SUPUESTO: envío que paga el cliente en el canal propio
+comision_tarjeta = 11                  # SUPUESTO: costo de cobro con tarjeta por pedido
+tarifa_subcontratado = 49              # DATO de 2023 (Uber Direct, hasta 3 km). Pedir cotización vigente
+tarifas_subcontratado_sensibilidad = [49, 59, 69, 79]
+
+[laboral]
+sueldo_mensual = 13000                 # SUPUESTO: sueldo bruto de un repartidor de tiempo completo
+salario_minimo_mensual = 10588.65      # DATO: salario mínimo general 2027
+horas_pagadas_mes = 199                # DATO: jornada de 46 horas semanales en 2027 (46 x 52 / 12)
+
+# Carga patronal como fracción del sueldo. La suma da el factor de carga.
+[laboral.carga]
+seguridad_social = 0.26                # DATO aproximado: cuotas patronales de IMSS e Infonavit
+impuesto_nominas = 0.04                # DATO: impuesto sobre nóminas de CDMX
+aguinaldo_y_prima = 0.05               # DATO aproximado: provisión de aguinaldo y prima vacacional
+riesgo_adicional = 0.05                # SUPUESTO: prima de riesgo más alta por reparto en moto
+
+[flota]
+costo_vehiculo_mes = 3500              # SUPUESTO: gasolina, mantenimiento y seguro por repartidor de tiempo completo
+tiempo_completo = 4                    # SUPUESTO: repartidores de tiempo completo
+horas_turno_completo = 8
+medio_turno_comida = 6                 # SUPUESTO: repartidores de medio turno en la comida
+medio_turno_cena = 4                   # SUPUESTO: repartidores de medio turno en la cena
+horas_medio_turno = 4
+entregas_hora_maximas = 3.0            # SUPUESTO: tope sostenible por repartidor en pico, agrupando pedidos
+
+[entidad]
+gastos_fijos_mes = 40000               # SUPUESTO: despacho, software, contabilidad, seguros
+reserva = 0.05                         # SUPUESTO: margen sobre el costo para fondo de reserva
+
+[entidad.arranque]
+constitucion_y_legal = 60000           # SUPUESTO: notario, registros y revisión legal
+equipo_por_repartidor = 2500           # SUPUESTO: casco, mochila térmica, uniforme, impermeable
+software_e_integraciones = 40000       # SUPUESTO: puesta en marcha del canal y del despacho
+meses_capital_trabajo = 2              # SUPUESTO: meses de operación cubiertos antes de cobrar con regularidad
+aportacion_por_negocio = 5000          # SUPUESTO: aportación inicial de cada negocio
+
+[sensibilidad]
+pedidos_dia = [50, 100, 150, 200, 300, 400]
+entregas_hora = [2.0, 2.5, 3.0]
+sueldos = [11000, 13000, 15000]
