@@ -15,6 +15,7 @@ class Contrato(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = nueva_app()
+        cls.addClassCleanup(cls.app.state.bd.cerrar)
         cls.operaciones = contrato.operaciones()
 
     def test_la_especificacion_es_valida(self):

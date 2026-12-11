@@ -24,8 +24,9 @@ H1 a H4 bastan para lanzar la fase 0 del calendario de `operacion/09`.
 | Hito | Estado |
 |---|---|
 | H0, primera parte: esqueleto, contrato, permisos, simuladores, pruebas | Hecho |
-| H0, segunda parte: base de datos, migraciones, seguridad por fila, auditoría persistente | Pendiente |
-| H1 a H9 | Pendientes |
+| H0, segunda parte: base de datos, migraciones, seguridad por fila, auditoría persistente | Hecho |
+| H1, adelanto: lectura del catálogo | Hecho |
+| H1 (resto) a H9 | Pendientes |
 
 ## Qué necesita cada hito antes de empezar
 

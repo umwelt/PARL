@@ -14,7 +14,9 @@ from .comun import SECRETO, cabecera, cliente, nueva_app, url
 class Permisos(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.c = cliente(nueva_app())
+        app = nueva_app()
+        cls.addClassCleanup(app.state.bd.cerrar)
+        cls.c = cliente(app)
         cls.operaciones = contrato.operaciones()
 
     def test_sin_sesion_solo_entra_lo_publico(self):

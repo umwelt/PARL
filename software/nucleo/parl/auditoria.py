@@ -1,33 +1,31 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Registro de auditoría: quién hizo qué y cuándo.
 
-En este hito el registro vive en memoria. La interfaz es la que usará la versión
-con base de datos, donde quien administra el sistema no podrá borrar entradas.
+Las entradas se escriben en la misma transacción que el cambio que registran:
+o quedan las dos cosas o ninguna. La tabla no admite cambios ni borrados.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+import json
+
+from sqlalchemy import Connection, text
+
+from .identidad import Sesion
 
 
-@dataclass(frozen=True)
-class Entrada:
-    momento: datetime
-    autor: str
-    accion: str
-    recurso: str
-    detalles: dict = field(default_factory=dict)
+def anotar(conexion: Connection, sesion: Sesion, accion: str, recurso: str, **detalles) -> None:
+    conexion.execute(
+        text("INSERT INTO auditoria (autor, accion, recurso, detalles)"
+             " VALUES (:autor, :accion, :recurso, cast(:detalles AS jsonb))"),
+        {"autor": sesion.autor, "accion": accion, "recurso": recurso,
+         "detalles": json.dumps(detalles, ensure_ascii=False)},
+    )
 
 
-class Auditoria:
-    def __init__(self) -> None:
-        self._entradas: list[Entrada] = []
-
-    def anotar(self, autor: str, accion: str, recurso: str, **detalles) -> Entrada:
-        entrada = Entrada(datetime.now(timezone.utc), autor, accion, recurso, detalles)
-        self._entradas.append(entrada)
-        return entrada
-
-    def entradas(self) -> tuple[Entrada, ...]:
-        return tuple(self._entradas)
+def leer(conexion: Connection, limite: int = 100) -> list[dict]:
+    """Devuelve las últimas entradas. Solo las ven vigilancia y coordinación."""
+    filas = conexion.execute(
+        text("SELECT momento, autor, accion, recurso, detalles FROM auditoria"
+             " ORDER BY id DESC LIMIT :limite"), {"limite": limite})
+    return [dict(f._mapping) for f in filas]
