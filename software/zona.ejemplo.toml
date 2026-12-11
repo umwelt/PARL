@@ -1,0 +1,56 @@
+# Configuración de una zona de PARL. Ejemplo.
+# Los secretos (claves de proveedores, contraseñas) no van aquí: van en variables de entorno.
+
+[zona]
+nombre = "Ejemplo CDMX"
+dominio = "zona.ejemplo.mx"
+moneda = "MXN"
+zona_horaria = "America/Mexico_City"
+fase = 0                          # 0, 1 o 2
+poligono = "zona.geojson"         # límite del área de entrega
+
+[entidades]
+operador_del_canal = "Por definir"
+prestador_del_reparto = "Por definir"
+contacto_de_atencion = "Por definir"
+
+[servicio]
+horario = "12:00-22:00"
+minutos_para_aceptar = 5          # sin respuesta del negocio, el pedido se rechaza y se reembolsa
+franja_prometida_min = 10         # anchura de la franja que se promete al cliente
+
+[tarifas]
+# Envío que paga el cliente, en centavos, por tramo de distancia.
+envio_cliente = [
+  { hasta_metros = 2000, importe = 2500 },
+  { hasta_metros = 3500, importe = 3500 },
+]
+distancia_maxima_metros = 3500
+otros_cargos = []                 # todo cargo declarado aquí se muestra antes de confirmar
+
+[despacho]
+entregas_simultaneas_maximas = 2      # política de asignación, regla 1.5
+retraso_maximo_por_agrupacion_min = 5
+distancia_maxima_entre_origenes_m = 400
+desbordamiento_automatico = false # true: la flota externa se usa sin confirmación en horas pico
+
+[seguridad]
+tope_de_efectivo = 150000         # centavos. Valor de ejemplo: lo fija cada zona
+tope_de_efectivo_nocturno = 80000 # más bajo de noche (seguridad/08)
+conservacion_de_ubicaciones_dias = 30
+motivos_de_suspension = ["lluvia", "inundacion", "inseguridad", "evento", "falta_de_personal", "falla_tecnica", "otro"]
+
+[jornada]
+horas_semanales_maximas = 46      # 2027. Ver legal/laboral/05-jornada-y-turnos.md
+minutos_continuos_antes_de_pausa = 240   # valor de ejemplo, por confirmar con asesoría
+
+[adaptadores]
+pasarela = "simulada"
+flota_externa = "simulada"
+mensajeria = "simulada"
+mapas = "openstreetmap"
+
+[privacidad]
+enmascarar_telefono = false       # true si el proveedor lo ofrece
+meses_para_anonimizar_cuentas_inactivas = 24
+minimo_de_negocios_por_cifra_agregada = 5

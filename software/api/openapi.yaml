@@ -1,0 +1,1585 @@
+openapi: 3.1.0
+info:
+  title: API de PARL
+  version: 0.1.0
+  summary: API común de una zona del Protocolo Abierto de Reparto Local.
+  description: |
+    Contrato entre los componentes de una instalación de PARL: canal de pedidos,
+    despacho, aplicación de reparto e integraciones.
+
+    Convenciones:
+
+    - Importes en centavos, como enteros. La moneda es la de la zona.
+    - Fechas y horas en ISO 8601 con zona horaria.
+    - Identificadores opacos (UUID). El número de pedido legible es un campo aparte.
+    - Cada operación indica en `x-papeles` qué papeles pueden llamarla.
+    - Un negocio solo accede a sus propios datos. Pedir un recurso ajeno devuelve 404.
+
+    Estado: borrador de diseño. No hay todavía una implementación.
+  license:
+    name: AGPL-3.0-or-later
+    identifier: AGPL-3.0-or-later
+servers:
+  - url: https://{zona}/api/v1
+    description: Instalación de una zona
+    variables:
+      zona:
+        default: zona.ejemplo.mx
+        description: Dominio de la instalación de la zona
+tags:
+  - name: Zona
+    description: Configuración pública y estado del servicio.
+  - name: Catálogo
+    description: Negocios y productos.
+  - name: Pedidos
+    description: Cotización, creación y ciclo de vida de un pedido.
+  - name: Entregas
+    description: Solicitud de reparto, asignación, seguimiento y prueba de entrega.
+  - name: Flota
+    description: Personas que reparten, documentos, turnos y pausas.
+  - name: Pagos
+    description: Reembolsos y efectivo. El cobro lo hace la pasarela.
+  - name: Incidencias
+    description: Incidencias de servicio y reportes de seguridad.
+  - name: Personas
+    description: Consentimientos, medidas y su revisión.
+  - name: Datos
+    description: Indicadores y exportación.
+security:
+  - sesion: []
+paths:
+  /zona:
+    get:
+      tags: [Zona]
+      operationId: obtenerZona
+      summary: Datos públicos de la zona y estado del servicio.
+      security: []
+      x-papeles: [publico]
+      responses:
+        "200":
+          description: Zona.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zona"
+  /zona/servicio:
+    put:
+      tags: [Zona]
+      operationId: cambiarEstadoServicio
+      summary: Suspende, reduce o reanuda el servicio.
+      description: |
+        Para lluvia intensa, inseguridad u otra causa. La decisión queda registrada
+        con su autor y su motivo.
+      x-papeles: [despacho, coordinacion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioServicio"
+      responses:
+        "200":
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EstadoServicio"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+  /negocios:
+    get:
+      tags: [Catálogo]
+      operationId: listarNegocios
+      summary: Negocios activos de la zona.
+      security: []
+      x-papeles: [publico]
+      responses:
+        "200":
+          description: Lista de negocios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Negocio"
+  /negocios/{negocioId}/productos:
+    get:
+      tags: [Catálogo]
+      operationId: listarProductos
+      summary: Menú de un negocio.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - $ref: "#/components/parameters/negocioId"
+      responses:
+        "200":
+          description: Productos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Producto"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+  /cotizaciones:
+    post:
+      tags: [Pedidos]
+      operationId: crearCotizacion
+      summary: Calcula el total de un carrito antes de confirmar.
+      description: |
+        Devuelve el precio definitivo con envío y todos los cargos. El pedido solo
+        puede crearse a partir de una cotización vigente, de modo que el cliente
+        nunca paga un total distinto del que vio.
+      security: []
+      x-papeles: [publico]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudCotizacion"
+      responses:
+        "201":
+          description: Cotización.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cotizacion"
+        "422":
+          $ref: "#/components/responses/NoProcesable"
+  /pedidos:
+    post:
+      tags: [Pedidos]
+      operationId: crearPedido
+      summary: Crea un pedido a partir de una cotización.
+      security: []
+      x-papeles: [publico]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudPedido"
+      responses:
+        "201":
+          description: Pedido creado. Si el pago es con tarjeta, incluye el enlace de pago de la pasarela.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoCreado"
+        "409":
+          description: La cotización caducó o el servicio está suspendido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "422":
+          $ref: "#/components/responses/NoProcesable"
+    get:
+      tags: [Pedidos]
+      operationId: listarPedidos
+      summary: Pedidos visibles para quien llama.
+      description: Un negocio ve los suyos; el despacho, los que tienen entrega en curso.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - name: estado
+          in: query
+          schema:
+            $ref: "#/components/schemas/EstadoPedido"
+        - name: desde
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Pedidos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pedido"
+  /pedidos/{pedidoId}:
+    get:
+      tags: [Pedidos]
+      operationId: obtenerPedido
+      summary: Un pedido.
+      x-papeles: [cliente, negocio, despacho, coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/pedidoId"
+      responses:
+        "200":
+          description: Pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+  /pedidos/{pedidoId}/transiciones:
+    post:
+      tags: [Pedidos]
+      operationId: cambiarEstadoPedido
+      summary: Acepta, rechaza, marca listo o cancela un pedido.
+      description: Las transiciones permitidas y quién puede hacer cada una están en el documento de estados.
+      x-papeles: [cliente, negocio, despacho]
+      parameters:
+        - $ref: "#/components/parameters/pedidoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransicionPedido"
+      responses:
+        "200":
+          description: Pedido actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "409":
+          description: Transición no permitida desde el estado actual.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /seguimiento/{token}:
+    get:
+      tags: [Pedidos]
+      operationId: seguirPedido
+      summary: Seguimiento público de un pedido con un enlace que caduca.
+      description: |
+        No devuelve datos personales de quien reparte más allá de su nombre de pila.
+        La posición solo se muestra mientras la entrega está en camino.
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Estado del pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seguimiento"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+  /entregas/cotizaciones:
+    post:
+      tags: [Entregas]
+      operationId: cotizarEntrega
+      summary: Precio y tiempo de una entrega entre dos puntos.
+      description: Para comercios que solicitan reparto sin pasar por el canal de pedidos.
+      security:
+        - clave: []
+        - sesion: []
+      x-papeles: [negocio, despacho]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudCotizacionEntrega"
+      responses:
+        "201":
+          description: Cotización de entrega.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CotizacionEntrega"
+        "422":
+          $ref: "#/components/responses/NoProcesable"
+  /entregas:
+    post:
+      tags: [Entregas]
+      operationId: solicitarEntrega
+      summary: Solicita una entrega.
+      description: |
+        Es la operación central del servicio de reparto. La usan el canal de pedidos,
+        al aceptarse un pedido, y los comercios que piden reparto directamente.
+        Quien la solicita no elige a la persona que reparte.
+      security:
+        - clave: []
+        - sesion: []
+      x-papeles: [negocio, despacho]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudEntrega"
+      responses:
+        "201":
+          description: Entrega creada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrega"
+        "409":
+          description: Servicio suspendido o sin capacidad.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+    get:
+      tags: [Entregas]
+      operationId: listarEntregas
+      summary: Entregas visibles para quien llama.
+      description: Quien reparte ve solo las que tiene asignadas y en curso.
+      x-papeles: [negocio, reparto, despacho, coordinacion]
+      parameters:
+        - name: estado
+          in: query
+          schema:
+            $ref: "#/components/schemas/EstadoEntrega"
+      responses:
+        "200":
+          description: Entregas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Entrega"
+  /entregas/{entregaId}:
+    get:
+      tags: [Entregas]
+      operationId: obtenerEntrega
+      summary: Una entrega.
+      x-papeles: [negocio, reparto, despacho, coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/entregaId"
+      responses:
+        "200":
+          description: Entrega.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrega"
+        "404":
+          $ref: "#/components/responses/NoEncontrado"
+  /entregas/{entregaId}/asignacion:
+    put:
+      tags: [Entregas]
+      operationId: asignarEntrega
+      summary: Asigna o reasigna una entrega a una persona o a una flota externa.
+      description: |
+        El sistema propone; una persona del despacho puede cambiar la propuesta y
+        queda registrada como autora. Ver el documento de despacho.
+      x-papeles: [despacho]
+      parameters:
+        - $ref: "#/components/parameters/entregaId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Asignacion"
+      responses:
+        "200":
+          description: Entrega asignada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrega"
+        "409":
+          description: La persona no tiene turno abierto, tiene un documento vencido o supera el límite de carga.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /entregas/{entregaId}/eventos:
+    post:
+      tags: [Entregas]
+      operationId: registrarEventoEntrega
+      summary: Registra un avance de la entrega.
+      description: |
+        Llegada al negocio, recogida, entrega, intento fallido o rechazo con motivo.
+        Rechazar con motivo no tiene consecuencias para quien reparte.
+      x-papeles: [reparto, despacho]
+      parameters:
+        - $ref: "#/components/parameters/entregaId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoEventoEntrega"
+      responses:
+        "201":
+          description: Evento registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entrega"
+        "409":
+          description: El evento no corresponde al estado actual.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+    get:
+      tags: [Entregas]
+      operationId: listarEventosEntrega
+      summary: Historial de una entrega.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/entregaId"
+      responses:
+        "200":
+          description: Eventos en orden.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventoEntrega"
+  /personas-reparto:
+    get:
+      tags: [Flota]
+      operationId: listarPersonasReparto
+      summary: Personas que reparten.
+      x-papeles: [despacho, coordinacion, vigilancia]
+      responses:
+        "200":
+          description: Personas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PersonaReparto"
+  /personas-reparto/{personaId}/documentos:
+    put:
+      tags: [Flota]
+      operationId: registrarDocumento
+      summary: Registra o renueva un documento verificado.
+      x-papeles: [coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/personaId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Documento"
+      responses:
+        "200":
+          description: Documento registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Documento"
+  /turnos:
+    post:
+      tags: [Flota]
+      operationId: abrirTurno
+      summary: Abre el turno de quien llama.
+      description: |
+        Se rechaza si la persona no tiene alta en la seguridad social registrada, si
+        tiene un documento vencido o si no completó la revisión diaria.
+      x-papeles: [reparto]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AperturaTurno"
+      responses:
+        "201":
+          description: Turno abierto.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Turno"
+        "409":
+          description: No se cumplen las condiciones para abrir turno.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /turnos/{turnoId}:
+    patch:
+      tags: [Flota]
+      operationId: actualizarTurno
+      summary: Inicia o termina una pausa, o cierra el turno.
+      x-papeles: [reparto, despacho]
+      parameters:
+        - name: turnoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioTurno"
+      responses:
+        "200":
+          description: Turno actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Turno"
+  /pedidos/{pedidoId}/reembolsos:
+    post:
+      tags: [Pagos]
+      operationId: reembolsar
+      summary: Reembolsa todo o parte de un pedido.
+      description: El reembolso sale de la cuenta del beneficiario que responde. El sistema solo da la orden a la pasarela.
+      x-papeles: [negocio, despacho, coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/pedidoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudReembolso"
+      responses:
+        "201":
+          description: Reembolso ordenado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reembolso"
+  /liquidaciones-efectivo:
+    post:
+      tags: [Pagos]
+      operationId: registrarLiquidacion
+      summary: Registra la entrega de efectivo de una persona a un negocio.
+      description: La confirma quien recibe el efectivo. Es el recibo de la liquidación.
+      x-papeles: [negocio, despacho]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiquidacionEfectivo"
+      responses:
+        "201":
+          description: Liquidación registrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidacionEfectivo"
+  /incidencias:
+    post:
+      tags: [Incidencias]
+      operationId: registrarIncidencia
+      summary: Registra una incidencia de servicio y su compensación.
+      x-papeles: [negocio, despacho, coordinacion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Incidencia"
+      responses:
+        "201":
+          description: Incidencia registrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incidencia"
+  /reportes-incidente:
+    post:
+      tags: [Incidencias]
+      operationId: registrarReporteIncidente
+      summary: Registra un accidente, un casi accidente, un asalto o una agresión.
+      description: Acceso restringido. Para los indicadores solo se usan el tipo, la gravedad y el periodo.
+      x-papeles: [reparto, despacho, coordinacion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReporteIncidente"
+      responses:
+        "201":
+          description: Reporte registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReporteIncidente"
+  /consentimientos:
+    post:
+      tags: [Personas]
+      operationId: otorgarConsentimiento
+      summary: Registra la aceptación de una finalidad opcional.
+      security: []
+      x-papeles: [publico]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Consentimiento"
+      responses:
+        "201":
+          description: Consentimiento registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consentimiento"
+  /consentimientos/{consentimientoId}:
+    delete:
+      tags: [Personas]
+      operationId: retirarConsentimiento
+      summary: Retira un consentimiento. Tiene efecto inmediato.
+      description: "No borra el registro: anota la fecha de retirada, para poder acreditarla."
+      security: []
+      x-papeles: [publico]
+      parameters:
+        - name: consentimientoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Retirado.
+  /medidas:
+    post:
+      tags: [Personas]
+      operationId: registrarMedida
+      summary: Registra una medida disciplinaria decidida por una persona.
+      description: |
+        El sistema no genera medidas de forma automática. Esta operación exige la
+        conducta concreta, la regla incumplida y la identidad de quien decide.
+      x-papeles: [coordinacion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Medida"
+      responses:
+        "201":
+          description: Medida registrada y comunicada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medida"
+  /medidas/{medidaId}/revision:
+    post:
+      tags: [Personas]
+      operationId: solicitarRevision
+      summary: Solicita la revisión de una medida por una persona distinta de quien la decidió.
+      x-papeles: [reparto, vigilancia]
+      parameters:
+        - name: medidaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo:
+                  type: string
+      responses:
+        "201":
+          description: Revisión abierta.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medida"
+  /indicadores/trimestrales:
+    get:
+      tags: [Datos]
+      operationId: obtenerIndicadoresTrimestrales
+      summary: Informe trimestral en el formato del módulo de indicadores.
+      description: Los campos coinciden con `indicadores/plantilla-trimestral.csv`.
+      x-papeles: [coordinacion, vigilancia]
+      parameters:
+        - name: anio
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: trimestre
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 4
+      responses:
+        "200":
+          description: Informe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InformeTrimestral"
+            text/csv:
+              schema:
+                type: string
+  /negocios/{negocioId}/exportacion:
+    post:
+      tags: [Datos]
+      operationId: exportarDatosNegocio
+      summary: Genera la exportación de los clientes y pedidos de un negocio.
+      description: Para el derecho de salida de la carta de principios. Queda registrada en la auditoría.
+      x-papeles: [negocio, coordinacion]
+      parameters:
+        - $ref: "#/components/parameters/negocioId"
+      responses:
+        "202":
+          description: Exportación en preparación.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estado:
+                    type: string
+                    enum: [en_preparacion, lista]
+                  enlace:
+                    type: [string, "null"]
+                    format: uri
+webhooks:
+  pedidoCambio:
+    post:
+      summary: Cambio de estado de un pedido.
+      operationId: avisoPedido
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvisoPedido"
+      responses:
+        "200":
+          description: Recibido.
+  entregaCambio:
+    post:
+      summary: Cambio de estado de una entrega.
+      operationId: avisoEntrega
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvisoEntrega"
+      responses:
+        "200":
+          description: Recibido.
+components:
+  securitySchemes:
+    sesion:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Sesión de una persona con un papel.
+    clave:
+      type: apiKey
+      in: header
+      name: X-PARL-Clave
+      description: Clave de integración de un negocio, para su punto de venta o su sitio.
+  parameters:
+    negocioId:
+      name: negocioId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    pedidoId:
+      name: pedidoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    entregaId:
+      name: entregaId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    personaId:
+      name: personaId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    NoEncontrado:
+      description: No existe o no es visible para quien llama.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+    SinPermiso:
+      description: El papel de quien llama no permite esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+    NoProcesable:
+      description: Los datos no son válidos.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problema"
+  schemas:
+    Problema:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+          examples: [cotizacion_caducada]
+        mensaje:
+          type: string
+        detalles:
+          type: object
+          additionalProperties: true
+    Importe:
+      type: integer
+      minimum: 0
+      description: Centavos.
+      examples: [25000]
+    Punto:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+    Direccion:
+      type: object
+      required: [texto]
+      properties:
+        texto:
+          type: string
+        referencias:
+          type: string
+        punto:
+          $ref: "#/components/schemas/Punto"
+    Contacto:
+      type: object
+      required: [nombre, telefono]
+      properties:
+        nombre:
+          type: string
+        telefono:
+          type: string
+          description: Quien reparte lo recibe enmascarado cuando la zona lo tiene configurado.
+    Zona:
+      type: object
+      required: [nombre, moneda, servicio]
+      properties:
+        nombre:
+          type: string
+        moneda:
+          type: string
+          examples: [MXN]
+        poligono:
+          type: array
+          items:
+            $ref: "#/components/schemas/Punto"
+        horario:
+          type: string
+        servicio:
+          $ref: "#/components/schemas/EstadoServicio"
+        operador_del_canal:
+          type: string
+        prestador_del_reparto:
+          type: string
+        enlace_terminos:
+          type: string
+          format: uri
+        enlace_privacidad:
+          type: string
+          format: uri
+    EstadoServicio:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [normal, reducido, suspendido]
+        motivo:
+          type: [string, "null"]
+        desde:
+          type: string
+          format: date-time
+        minutos_adicionales:
+          type: integer
+          minimum: 0
+          description: Tiempo que se añade a las estimaciones mientras dure.
+    CambioServicio:
+      type: object
+      required: [estado, motivo]
+      properties:
+        estado:
+          type: string
+          enum: [normal, reducido, suspendido]
+        motivo:
+          type: string
+          enum: [lluvia, inundacion, inseguridad, evento, falta_de_personal, falla_tecnica, otro]
+        nota:
+          type: string
+        minutos_adicionales:
+          type: integer
+          minimum: 0
+    Negocio:
+      type: object
+      required: [id, nombre_comercial, abierto]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre_comercial:
+          type: string
+        titular:
+          type: string
+          description: Razón social o nombre de quien vende, para que el cliente sepa a quién le compra.
+        direccion:
+          $ref: "#/components/schemas/Direccion"
+        abierto:
+          type: boolean
+        minutos_de_preparacion:
+          type: integer
+    Producto:
+      type: object
+      required: [id, nombre, precio]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        descripcion:
+          type: string
+        precio:
+          allOf:
+            - $ref: "#/components/schemas/Importe"
+          description: Con impuestos.
+        disponible:
+          type: boolean
+        alergenos:
+          type: array
+          items:
+            type: string
+        es_alcohol:
+          type: boolean
+    LineaCarrito:
+      type: object
+      required: [producto_id, cantidad]
+      properties:
+        producto_id:
+          type: string
+          format: uuid
+        cantidad:
+          type: integer
+          minimum: 1
+        notas:
+          type: string
+    SolicitudCotizacion:
+      type: object
+      required: [negocio_id, lineas, modalidad]
+      properties:
+        negocio_id:
+          type: string
+          format: uuid
+        lineas:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/LineaCarrito"
+        modalidad:
+          type: string
+          enum: [a_domicilio, recoger]
+        destino:
+          $ref: "#/components/schemas/Direccion"
+    Cotizacion:
+      type: object
+      required: [id, subtotal, envio, total, valida_hasta]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subtotal:
+          $ref: "#/components/schemas/Importe"
+        envio:
+          $ref: "#/components/schemas/Importe"
+        otros_cargos:
+          type: array
+          description: Vacío salvo que la zona configure un cargo. Todo cargo aparece aquí, nunca después.
+          items:
+            type: object
+            required: [concepto, importe]
+            properties:
+              concepto:
+                type: string
+              importe:
+                $ref: "#/components/schemas/Importe"
+        total:
+          $ref: "#/components/schemas/Importe"
+        minutos_estimados:
+          type: integer
+        fuera_de_zona:
+          type: boolean
+        valida_hasta:
+          type: string
+          format: date-time
+    SolicitudPedido:
+      type: object
+      required: [cotizacion_id, contacto, forma_de_pago]
+      properties:
+        cotizacion_id:
+          type: string
+          format: uuid
+        contacto:
+          $ref: "#/components/schemas/Contacto"
+        forma_de_pago:
+          type: string
+          enum: [tarjeta, efectivo]
+        propina:
+          allOf:
+            - $ref: "#/components/schemas/Importe"
+          description: Voluntaria. El valor por defecto es cero. Va íntegra a quien reparte.
+          default: 0
+        acepta_terminos:
+          type: boolean
+          const: true
+        consentimientos:
+          type: array
+          description: Finalidades opcionales que el cliente aceptó de forma expresa.
+          items:
+            type: string
+            enum: [promociones_del_negocio, promociones_del_canal]
+    EstadoPedido:
+      type: string
+      enum: [pendiente_de_pago, pendiente_de_aceptacion, aceptado, listo, en_camino, entregado, rechazado, cancelado, no_entregado]
+    Pedido:
+      type: object
+      required: [id, numero, negocio_id, estado, total]
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: string
+          examples: [A-0153]
+        negocio_id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoPedido"
+        lineas:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineaCarrito"
+        subtotal:
+          $ref: "#/components/schemas/Importe"
+        envio:
+          $ref: "#/components/schemas/Importe"
+        propina:
+          $ref: "#/components/schemas/Importe"
+        total:
+          $ref: "#/components/schemas/Importe"
+        forma_de_pago:
+          type: string
+          enum: [tarjeta, efectivo]
+        hora_prometida:
+          type: string
+          format: date-time
+        entrega_id:
+          type: [string, "null"]
+          format: uuid
+        creado_en:
+          type: string
+          format: date-time
+    PedidoCreado:
+      type: object
+      required: [pedido, enlace_de_seguimiento]
+      properties:
+        pedido:
+          $ref: "#/components/schemas/Pedido"
+        enlace_de_pago:
+          type: [string, "null"]
+          format: uri
+          description: De la pasarela. El sistema no recibe el dinero.
+        enlace_de_seguimiento:
+          type: string
+          format: uri
+    TransicionPedido:
+      type: object
+      required: [accion]
+      properties:
+        accion:
+          type: string
+          enum: [aceptar, rechazar, marcar_listo, cancelar]
+        motivo:
+          type: string
+        minutos_de_preparacion:
+          type: integer
+          minimum: 0
+    Seguimiento:
+      type: object
+      required: [numero, estado]
+      properties:
+        numero:
+          type: string
+        estado:
+          $ref: "#/components/schemas/EstadoPedido"
+        hora_prometida:
+          type: string
+          format: date-time
+        nombre_de_quien_entrega:
+          type: [string, "null"]
+        posicion:
+          oneOf:
+            - $ref: "#/components/schemas/Punto"
+            - type: "null"
+        contacto_de_atencion:
+          type: string
+    SolicitudCotizacionEntrega:
+      type: object
+      required: [origen, destino]
+      properties:
+        origen:
+          $ref: "#/components/schemas/Direccion"
+        destino:
+          $ref: "#/components/schemas/Direccion"
+        lista_a_las:
+          type: string
+          format: date-time
+    CotizacionEntrega:
+      type: object
+      required: [id, tarifa, valida_hasta]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tarifa:
+          allOf:
+            - $ref: "#/components/schemas/Importe"
+          description: Por entrega, sin impuestos. No depende del valor de la mercancía.
+        minutos_estimados:
+          type: integer
+        distancia_metros:
+          type: integer
+        valida_hasta:
+          type: string
+          format: date-time
+    SolicitudEntrega:
+      type: object
+      required: [origen, destino, contacto_destino]
+      properties:
+        cotizacion_id:
+          type: string
+          format: uuid
+        pedido_id:
+          type: string
+          format: uuid
+        origen:
+          $ref: "#/components/schemas/Direccion"
+        destino:
+          $ref: "#/components/schemas/Direccion"
+        contacto_destino:
+          $ref: "#/components/schemas/Contacto"
+        lista_a_las:
+          type: string
+          format: date-time
+        cobro_en_efectivo:
+          allOf:
+            - $ref: "#/components/schemas/Importe"
+          description: Importe que quien reparte debe cobrar al entregar. Cero si ya está pagado.
+          default: 0
+        contenido:
+          type: string
+          enum: [alimentos, bebidas_alcoholicas, otros]
+          default: alimentos
+        referencia_externa:
+          type: string
+    EstadoEntrega:
+      type: string
+      enum: [solicitada, asignada, en_el_negocio, recogida, entregada, no_entregada, cancelada]
+    Entrega:
+      type: object
+      required: [id, estado, proveedor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pedido_id:
+          type: [string, "null"]
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoEntrega"
+        proveedor:
+          type: string
+          enum: [propio, externo]
+        persona_id:
+          type: [string, "null"]
+          format: uuid
+          description: Solo visible para despacho y coordinación.
+        viaje_id:
+          type: [string, "null"]
+          format: uuid
+        origen:
+          $ref: "#/components/schemas/Direccion"
+        destino:
+          $ref: "#/components/schemas/Direccion"
+        tarifa:
+          $ref: "#/components/schemas/Importe"
+        cobro_en_efectivo:
+          $ref: "#/components/schemas/Importe"
+        lista_a_las:
+          type: string
+          format: date-time
+        entregada_en:
+          type: [string, "null"]
+          format: date-time
+    Asignacion:
+      type: object
+      required: [proveedor]
+      properties:
+        proveedor:
+          type: string
+          enum: [propio, externo]
+        persona_id:
+          type: string
+          format: uuid
+        viaje_id:
+          type: string
+          format: uuid
+        motivo_del_cambio:
+          type: string
+          description: Obligatorio cuando se aparta de la propuesta del sistema.
+    NuevoEventoEntrega:
+      type: object
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+          enum: [llegada_al_negocio, recogida, entregada, intento_fallido, rechazada_por_reparto, interrumpida_por_riesgo]
+        motivo:
+          type: string
+          enum: [seguridad, clima, averia, limite_de_carga, fin_de_turno, cliente_ausente, direccion_incorrecta, otro]
+        nota:
+          type: string
+        prueba:
+          type: object
+          properties:
+            tipo:
+              type: string
+              enum: [codigo, fotografia, nombre_de_quien_recibe]
+            valor:
+              type: string
+        efectivo_cobrado:
+          $ref: "#/components/schemas/Importe"
+    EventoEntrega:
+      type: object
+      required: [tipo, momento]
+      properties:
+        tipo:
+          type: string
+        momento:
+          type: string
+          format: date-time
+        autor:
+          type: string
+          enum: [sistema, reparto, despacho, negocio, proveedor_externo]
+        motivo:
+          type: [string, "null"]
+    PersonaReparto:
+      type: object
+      required: [id, nombre, relacion, puede_abrir_turno]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        relacion:
+          type: string
+          enum: [empleo, socio_cooperativa]
+        vehiculo:
+          type: string
+          enum: [motocicleta, bicicleta, bicicleta_electrica, a_pie]
+        alta_seguridad_social:
+          type: [string, "null"]
+          format: date
+        puede_abrir_turno:
+          type: boolean
+        motivos_de_bloqueo:
+          type: array
+          items:
+            type: string
+            enum: [sin_alta_en_seguridad_social, documento_vencido, capacitacion_pendiente, jornada_maxima_alcanzada]
+    Documento:
+      type: object
+      required: [tipo, vence_el]
+      properties:
+        tipo:
+          type: string
+          enum: [licencia, tarjeta_de_circulacion, poliza_de_seguro, revision_mecanica]
+        vence_el:
+          type: string
+          format: date
+        verificado_por:
+          type: string
+        verificado_en:
+          type: string
+          format: date-time
+    AperturaTurno:
+      type: object
+      required: [revision_diaria_completa]
+      properties:
+        revision_diaria_completa:
+          type: boolean
+          const: true
+        efectivo_inicial:
+          $ref: "#/components/schemas/Importe"
+    CambioTurno:
+      type: object
+      required: [accion]
+      properties:
+        accion:
+          type: string
+          enum: [iniciar_pausa, terminar_pausa, cerrar]
+        motivo:
+          type: string
+    Turno:
+      type: object
+      required: [id, persona_id, estado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum: [abierto, en_pausa, cerrado]
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: [string, "null"]
+          format: date-time
+        minutos_trabajados:
+          type: integer
+        minutos_de_espera:
+          type: integer
+          description: Tiempo en turno sin entrega asignada. Cuenta como tiempo de trabajo.
+        efectivo_en_mano:
+          $ref: "#/components/schemas/Importe"
+        tope_de_efectivo_alcanzado:
+          type: boolean
+    SolicitudReembolso:
+      type: object
+      required: [importe, motivo, a_cargo_de]
+      properties:
+        importe:
+          $ref: "#/components/schemas/Importe"
+        motivo:
+          type: string
+        a_cargo_de:
+          type: string
+          enum: [negocio, reparto, canal]
+    Reembolso:
+      type: object
+      required: [id, importe, estado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        importe:
+          $ref: "#/components/schemas/Importe"
+        estado:
+          type: string
+          enum: [ordenado, completado, fallido]
+    LiquidacionEfectivo:
+      type: object
+      required: [persona_id, negocio_id, importe, entregas]
+      properties:
+        persona_id:
+          type: string
+          format: uuid
+        negocio_id:
+          type: string
+          format: uuid
+        importe:
+          $ref: "#/components/schemas/Importe"
+        entregas:
+          type: array
+          items:
+            type: string
+            format: uuid
+        diferencia:
+          type: integer
+          description: Positiva o negativa, en centavos. Se registra y no genera descuentos automáticos.
+        recibida_por:
+          type: string
+        momento:
+          type: string
+          format: date-time
+    Incidencia:
+      type: object
+      required: [pedido_id, tipo, responsable]
+      properties:
+        pedido_id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [producto_faltante, producto_equivocado, producto_danado, retraso, no_entregado, bolsa_abierta, cobro, trato, otro]
+        descripcion:
+          type: string
+        responsable:
+          type: string
+          enum: [negocio, reparto, cliente, canal, por_determinar]
+        compensacion:
+          type: string
+        costo:
+          $ref: "#/components/schemas/Importe"
+    ReporteIncidente:
+      type: object
+      required: [tipo, gravedad, momento]
+      properties:
+        tipo:
+          type: string
+          enum: [accidente_vial, casi_accidente, asalto, robo_de_vehiculo, agresion, otro]
+        gravedad:
+          type: string
+          enum: [sin_lesiones, leve, con_incapacidad, grave, fallecimiento]
+        momento:
+          type: string
+          format: date-time
+        lugar:
+          $ref: "#/components/schemas/Punto"
+        descripcion:
+          type: string
+        contexto:
+          type: object
+          description: Clima, luz, horas trabajadas, pedidos del turno, retraso de cocina, efectivo.
+          additionalProperties: true
+    Consentimiento:
+      type: object
+      required: [finalidad, medio]
+      properties:
+        id:
+          type: string
+          format: uuid
+        negocio_id:
+          type: [string, "null"]
+          format: uuid
+        finalidad:
+          type: string
+          enum: [promociones_del_negocio, promociones_del_canal]
+        medio:
+          type: string
+          enum: [mensajeria, correo, telefono]
+        otorgado_en:
+          type: string
+          format: date-time
+        retirado_en:
+          type: [string, "null"]
+          format: date-time
+    Medida:
+      type: object
+      required: [persona_id, tipo, conducta, regla, decidida_por]
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [conversacion, aviso_escrito, otra]
+        conducta:
+          type: string
+          description: Hecho concreto, con fecha.
+        regla:
+          type: string
+          description: Regla de la política que se considera incumplida.
+        decidida_por:
+          type: string
+          description: Persona que decide. Nunca el sistema.
+        comunicada_en:
+          type: string
+          format: date-time
+        revision:
+          type: object
+          properties:
+            solicitada_en:
+              type: string
+              format: date-time
+            revisada_por:
+              type: string
+            resultado:
+              type: string
+              enum: [pendiente, confirmada, modificada, anulada]
+    InformeTrimestral:
+      type: object
+      description: Mismos campos que `indicadores/plantilla-trimestral.csv`.
+      additionalProperties: true
+      required: [zona, anio, trimestre, fase]
+      properties:
+        zona:
+          type: string
+        anio:
+          type: integer
+        trimestre:
+          type: integer
+        fase:
+          type: integer
+          enum: [0, 1, 2]
+    AvisoPedido:
+      type: object
+      required: [pedido_id, estado, momento]
+      properties:
+        pedido_id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoPedido"
+        momento:
+          type: string
+          format: date-time
+    AvisoEntrega:
+      type: object
+      required: [entrega_id, estado, momento]
+      properties:
+        entrega_id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoEntrega"
+        momento:
+          type: string
+          format: date-time
+        referencia_externa:
+          type: [string, "null"]
