@@ -24,3 +24,19 @@ El papel de mantenedor se concede a solicitud, no de forma automática.
 ## Retiro
 
 Un mantenedor puede retirarse cuando quiera. Tras un periodo largo sin actividad, los demás mantenedores pueden retirarle el papel, con aviso previo.
+
+## Contacto
+
+Para asuntos públicos, abre una incidencia en el repositorio. Para asuntos que requieran reserva, como los del código de conducta, contacta a un mantenedor a través de su perfil de GitHub.
+
+## Custodio
+
+El papel de custodio del proyecto lo ejerce de forma provisional `@umwelt`, según `gobernanza/CUSTODIO.md`.
+
+## Relaciones comerciales declaradas
+
+Los mantenedores declaran aquí cualquier servicio de pago que presten a zonas que usan PARL.
+
+| Mantenedor | Zona o cliente | Servicio | Desde |
+|---|---|---|---|
+| Ninguna declarada | | | |
