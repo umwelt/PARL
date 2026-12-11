@@ -4,7 +4,7 @@ PARL es un marco abierto para que los restaurantes y comercios de una zona opere
 
 Cada zona que lo adopta crea su propia entidad, independiente de las demás. Lo que se comparte es este repositorio.
 
-> **Estado:** en construcción. Todos los módulos salvo `software` existen en primera versión o en borrador. Ninguna plantilla legal ha sido revisada por abogados, no se ha hecho trabajo de campo y ninguna zona opera todavía.
+> **Estado:** en construcción. Todos los módulos existen en primera versión o en borrador. El módulo `software` tiene diseño y especificación de la API, sin código todavía. Ninguna plantilla legal ha sido revisada por abogados, no se ha hecho trabajo de campo y ninguna zona opera todavía.
 
 ## El problema
 
@@ -43,10 +43,11 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 | `legal/fiscal-pagos/` | Quién factura qué, régimen fiscal de plataformas, flujo de pagos con división en origen, impuestos de la entidad y preguntas para el fiscalista | Borrador sin revisión |
 | `legal/consumidor-datos/` | Obligaciones frente al cliente, términos modelo del canal, tratamiento de datos personales y aviso de privacidad modelo | Borrador sin revisión |
 | `legal/competencia/` | Qué pueden acordar los miembros entre sí (el servicio común) y qué no (precios de menú, boicots coordinados), con reglas para reuniones y datos | Borrador sin revisión |
-| `software/pedidos/` | Canal de pedidos por web y WhatsApp, propiedad de cada negocio | Por diseñar |
-| `software/despacho/` | Asignación de entregas, agrupación de pedidos, tarifas por distancia, panel y API para solicitar reparto | Por diseñar |
-| `software/repartidor/` | Aplicación del repartidor: turnos, ruta, prueba de entrega | Por diseñar |
-| `software/integraciones/` | Conexión con flotas externas para la fase inicial, pasarelas de pago y puntos de venta | Por diseñar |
+| `software/` | Arquitectura, modelo de datos, especificación de la API común (OpenAPI), reglas de despacho, pagos, integraciones y trazabilidad de requisitos | Diseño. Sin código |
+| `software/` canal de pedidos | Pedidos por web y WhatsApp; panel de cada negocio | Diseñado. Por construir |
+| `software/` despacho | Asignación de entregas, agrupación, tarifas por distancia y API para solicitar reparto | Diseñado. Por construir |
+| `software/` aplicación de reparto | Turnos, entregas, prueba de entrega, efectivo | Diseñado. Por construir |
+| `software/` integraciones | Flotas externas para la fase inicial, pasarelas de pago, mensajería y puntos de venta | Diseñado. Por construir |
 | `modelo/` | Hoja de costos por entrega, umbrales de viabilidad y análisis de sensibilidad | Primera versión para Ciudad de México |
 | `operacion/` | Guía de lanzamiento: captar los primeros negocios, mover clientes al canal propio, planear turnos de pico, calidad y atención de incidencias | Primera versión |
 | `seguridad/` | Panorama de riesgos, vehículo y documentos, equipo, operación segura, capacitación, protocolo de accidentes, seguros y seguridad personal | Primera versión |
@@ -69,10 +70,8 @@ PARL/
 │   ├── consumidor-datos/
 │   └── competencia/
 ├── software/
-│   ├── pedidos/
-│   ├── despacho/
-│   ├── repartidor/
-│   └── integraciones/
+│   ├── api/                (especificación OpenAPI)
+│   └── decisiones/         (registro de decisiones de arquitectura)
 ├── modelo/
 ├── operacion/
 ├── seguridad/
@@ -85,8 +84,8 @@ PARL/
 
 | Fase | Qué se hace | Módulos necesarios |
 |---|---|---|
-| **0. Canal compartido** | Los negocios abren un canal de pedidos propio. El reparto se compra por entrega a una flota externa, y cada negocio sigue usando a sus repartidores solo para sus propios pedidos | `software/pedidos`, `software/integraciones`, `legal/comercial`, `legal/consumidor-datos`, `modelo` |
-| **1. Entidad de reparto** | Se constituye la entidad local, que contrata a los repartidores y cubre las horas de pico | `legal/societario`, `legal/laboral`, `legal/fiscal-pagos`, `software/despacho`, `software/repartidor`, `seguridad` |
+| **0. Canal compartido** | Los negocios abren un canal de pedidos propio. El reparto se compra por entrega a una flota externa, y cada negocio sigue usando a sus repartidores solo para sus propios pedidos | `software` (canal de pedidos e integraciones), `legal/comercial`, `legal/consumidor-datos`, `modelo` |
+| **1. Entidad de reparto** | Se constituye la entidad local, que contrata a los repartidores y cubre las horas de pico | `legal/societario`, `legal/laboral`, `legal/fiscal-pagos`, `software` (despacho y aplicación de reparto), `seguridad` |
 | **2. Servicio abierto** | La entidad vende entregas a otros comercios de la zona (farmacias, tiendas) para ocupar las horas valle | `indicadores`, ampliación de `legal/comercial` |
 
 No se pasa a la fase 1 por calendario, sino cuando la zona alcanza los umbrales del modelo.
