@@ -2,7 +2,7 @@
 
 Diseño del software de PARL: arquitectura, modelo de datos y la API común que conecta sus componentes.
 
-> **Estado:** diseño. No hay código todavía. Este módulo fija qué se va a construir y con qué reglas, para que el código que venga después no contradiga a los módulos legales y de seguridad.
+> **Estado:** diseño completo y primer código. El servidor ([`nucleo/`](nucleo/)) arranca, registra las 31 operaciones del contrato y aplica sus permisos; solo 2 están implementadas y no hay base de datos. Las aplicaciones de pedidos, despacho y reparto no existen todavía.
 
 ## Qué es
 
@@ -44,6 +44,7 @@ La API es lo primero que se define, porque permite construir los componentes por
 | [09 Requisitos de origen](09-requisitos-de-origen.md) | De cada regla de la carta y de los módulos legales a un requisito de software |
 | [10 Plan de construcción](10-plan-de-construccion.md) | Hitos, del primer pedido a la fase 2 |
 | [`zona.ejemplo.toml`](zona.ejemplo.toml) | Configuración de una zona |
+| [`nucleo/`](nucleo/) | Código del servidor |
 
 ## Lo que distingue a este diseño
 

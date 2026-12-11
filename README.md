@@ -4,7 +4,7 @@ PARL es un marco abierto para que los restaurantes y comercios de una zona opere
 
 Cada zona que lo adopta crea su propia entidad, independiente de las demás. Lo que se comparte es este repositorio.
 
-> **Estado:** en construcción. Todos los módulos existen en primera versión o en borrador. El módulo `software` tiene diseño y especificación de la API, sin código todavía. Ninguna plantilla legal ha sido revisada por abogados, no se ha hecho trabajo de campo y ninguna zona opera todavía.
+> **Estado:** en construcción. Todos los módulos existen en primera versión o en borrador. El módulo `software` tiene diseño, especificación de la API y un primer esqueleto del servidor, que todavía no gestiona pedidos. Ninguna plantilla legal ha sido revisada por abogados, no se ha hecho trabajo de campo y ninguna zona opera todavía.
 
 ## El problema
 
@@ -43,7 +43,7 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 | `legal/fiscal-pagos/` | Quién factura qué, régimen fiscal de plataformas, flujo de pagos con división en origen, impuestos de la entidad y preguntas para el fiscalista | Borrador sin revisión |
 | `legal/consumidor-datos/` | Obligaciones frente al cliente, términos modelo del canal, tratamiento de datos personales y aviso de privacidad modelo | Borrador sin revisión |
 | `legal/competencia/` | Qué pueden acordar los miembros entre sí (el servicio común) y qué no (precios de menú, boicots coordinados), con reglas para reuniones y datos | Borrador sin revisión |
-| `software/` | Arquitectura, modelo de datos, especificación de la API común (OpenAPI), reglas de despacho, pagos, integraciones y trazabilidad de requisitos | Diseño. Sin código |
+| `software/` | Arquitectura, modelo de datos, especificación de la API común (OpenAPI), reglas de despacho, pagos, integraciones y trazabilidad de requisitos | Diseño completo. Esqueleto del servidor en `software/nucleo/` |
 | `software/` canal de pedidos | Pedidos por web y WhatsApp; panel de cada negocio | Diseñado. Por construir |
 | `software/` despacho | Asignación de entregas, agrupación, tarifas por distancia y API para solicitar reparto | Diseñado. Por construir |
 | `software/` aplicación de reparto | Turnos, entregas, prueba de entrega, efectivo | Diseñado. Por construir |
@@ -71,6 +71,7 @@ PARL/
 │   └── competencia/
 ├── software/
 │   ├── api/                (especificación OpenAPI)
+│   ├── nucleo/             (servidor en Python)
 │   └── decisiones/         (registro de decisiones de arquitectura)
 ├── modelo/
 ├── operacion/
