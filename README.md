@@ -38,7 +38,7 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 |---|---|---|
 | `gobernanza/` | Carta de principios, condiciones de uso del nombre PARL, declaración de conformidad, papel del custodio, proceso de decisiones | Primera versión |
 | `legal/societario/` | Vehículos posibles y estatutos modelo: sociedad de los negocios (S. de R.L.), cooperativa de repartidores, asociación civil custodia | Por escribir |
-| `legal/laboral/` | Contrato de trabajo, política de turnos, alta ante el IMSS, tratamiento del capítulo de plataformas digitales de la Ley Federal del Trabajo, criterio sobre servicios especializados y su registro | Por escribir |
+| `legal/laboral/` | Mapa de obligaciones, subcontratación, capítulo de plataformas digitales, variantes de organización, jornada y turnos, preguntas para el abogado y plantillas | Borrador sin revisión |
 | `legal/comercial/` | Contrato de servicio de reparto entre la entidad y cada negocio, niveles de servicio, responsabilidad por incidencias | Por escribir |
 | `legal/fiscal-pagos/` | Facturación, división de cobros entre negocio y entidad, retenciones, impuesto sobre nóminas por estado | Por escribir |
 | `legal/consumidor-datos/` | Términos para el cliente, aviso de privacidad, presentación de precios y cargos | Por escribir |
