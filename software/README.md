@@ -2,7 +2,7 @@
 
 Diseño del software de PARL: arquitectura, modelo de datos y la API común que conecta sus componentes.
 
-> **Estado:** diseño completo y primer código. El servidor ([`nucleo/`](nucleo/)) arranca, registra las 31 operaciones del contrato y aplica sus permisos; solo 2 están implementadas y no hay base de datos. Las aplicaciones de pedidos, despacho y reparto no existen todavía.
+> **Estado:** diseño completo y primer código. El servidor ([`nucleo/`](nucleo/)) arranca, registra las 31 operaciones del contrato y aplica sus permisos; 4 están implementadas, sobre PostgreSQL con separación por negocio. Todavía no gestiona pedidos. Las aplicaciones de pedidos, despacho y reparto no existen todavía.
 
 ## Qué es
 

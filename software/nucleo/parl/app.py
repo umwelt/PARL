@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse
 
-from . import __version__, contrato, errores, identidad, zona
-from .auditoria import Auditoria
+from . import __version__, catalogo, contrato, errores, identidad, zona
+from .bd import BaseDeDatos
 from .config import Configuracion, cargar
 
 
@@ -39,11 +39,11 @@ def crear_app(configuracion: Configuracion | None = None) -> FastAPI:
     errores.registrar(app)
 
     app.state.configuracion = cfg
-    app.state.auditoria = Auditoria()
-    app.state.servicio = zona.EstadoDelServicio()
+    app.state.bd = bd = BaseDeDatos(cfg.bd)
 
     implementadas = {}
-    implementadas.update(zona.operaciones(cfg.zona, app.state.servicio, app.state.auditoria))
+    implementadas.update(zona.operaciones(cfg.zona, bd))
+    implementadas.update(catalogo.operaciones(bd))
 
     declaradas = contrato.operaciones()
     desconocidas = set(implementadas) - {op.id for op in declaradas}
@@ -61,7 +61,12 @@ def crear_app(configuracion: Configuracion | None = None) -> FastAPI:
     app.state.operaciones_implementadas = frozenset(implementadas)
 
     @app.get("/salud", include_in_schema=False)
-    async def salud():
+    def salud():
+        try:
+            with bd.transaccion(identidad.ANONIMA) as con:
+                con.exec_driver_sql("SELECT 1")
+        except Exception:
+            return errores.problema(503, "sin_base_de_datos", "La base de datos no responde.")
         return {"estado": "ok", "version": __version__, "zona": cfg.zona.nombre}
 
     @app.get("/contrato/openapi.yaml", include_in_schema=False)

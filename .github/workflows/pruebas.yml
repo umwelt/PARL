@@ -11,6 +11,18 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +36,9 @@ jobs:
           python3 indicadores/validar.py indicadores/plantilla-trimestral.csv
       - name: Núcleo
         working-directory: software/nucleo
+        env:
+          PARL_BD_PRUEBAS: postgresql+psycopg://postgres:pruebas@127.0.0.1:5432/postgres
+          PARL_EXIGIR_BD: "1"
         run: |
           pip install -e ".[pruebas]"
           python3 -m unittest discover -s pruebas -t .

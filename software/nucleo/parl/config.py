@@ -42,6 +42,7 @@ class Zona:
 class Configuracion:
     zona: Zona
     secreto_de_sesion: str
+    bd: str
     minutos_de_sesion: int = 60
 
 
@@ -74,15 +75,20 @@ def cargar_zona(ruta: str | os.PathLike | None = None) -> Zona:
     return zona
 
 
-def cargar(ruta_zona: str | os.PathLike | None = None, secreto: str | None = None) -> Configuracion:
+def cargar(ruta_zona: str | os.PathLike | None = None, secreto: str | None = None,
+           bd: str | None = None) -> Configuracion:
     secreto = secreto if secreto is not None else os.environ.get("PARL_SECRETO_DE_SESION", "")
     if len(secreto) < LONGITUD_MINIMA_DEL_SECRETO:
         raise ConfiguracionInvalida(
             "PARL_SECRETO_DE_SESION debe tener al menos "
             f"{LONGITUD_MINIMA_DEL_SECRETO} caracteres. No hay valor por defecto."
         )
+    bd = bd if bd is not None else os.environ.get("PARL_BD", "")
+    if not bd:
+        raise ConfiguracionInvalida("Define PARL_BD con la dirección de la base de datos.")
     return Configuracion(
         zona=cargar_zona(ruta_zona),
         secreto_de_sesion=secreto,
+        bd=bd,
         minutos_de_sesion=int(os.environ.get("PARL_MINUTOS_DE_SESION", "60")),
     )
