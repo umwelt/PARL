@@ -11,8 +11,8 @@ Aquí viven los análisis y las plantillas legales del proyecto. Todo está refe
 | [`laboral/`](laboral/) | Relación con quienes reparten: empleo, seguridad social, subcontratación, plataformas digitales, jornada | Borrador sin revisión |
 | [`societario/`](societario/) | Formas jurídicas, estatutos modelo y pasos de constitución | Borrador sin revisión |
 | [`comercial/`](comercial/) | Mapa de contratos, contrato de servicio de reparto y niveles de servicio | Borrador sin revisión |
-| `fiscal-pagos/` | Facturación, cobros y retenciones | Por escribir |
-| `consumidor-datos/` | Términos para clientes y privacidad | Por escribir |
+| [`fiscal-pagos/`](fiscal-pagos/) | Facturación, flujo de pagos, régimen de plataformas e impuestos de la entidad | Borrador sin revisión |
+| [`consumidor-datos/`](consumidor-datos/) | Obligaciones frente al cliente, términos del canal y datos personales | Borrador sin revisión |
 | [`competencia/`](competencia/) | Límites de los acuerdos entre miembros | Borrador sin revisión |
 
 ## Ficha de revisión

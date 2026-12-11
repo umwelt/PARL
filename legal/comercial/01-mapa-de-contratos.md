@@ -10,8 +10,8 @@
 
 | N.º | Entre | Qué regula | Fase | Documento |
 |---|---|---|---|---|
-| 1 | Cliente y negocio | La compra de la comida | Todas | `legal/consumidor-datos`, por escribir |
-| 2 | Cliente y quien opera el canal | Uso del canal, privacidad, reclamaciones | Todas | `legal/consumidor-datos`, por escribir |
+| 1 | Cliente y negocio | La compra de la comida | Todas | `legal/consumidor-datos` |
+| 2 | Cliente y quien opera el canal | Uso del canal, privacidad, reclamaciones | Todas | `legal/consumidor-datos` |
 | 3 | Negocio y proveedor del canal de pedidos | Uso del software o del servicio | 0 | Términos del proveedor |
 | 4 | Negocio y flota externa | Entregas pagadas por unidad | 0 | Documento 04 |
 | 5 | Negocio y pasarela de pagos | Cobro con tarjeta y división del pago | Todas | Términos del proveedor |
@@ -69,7 +69,7 @@ El anexo de niveles de servicio fija el procedimiento.
 | Reparto no cubierto por el envío | Quien presta el reparto | Negocio |
 | Uso del canal | Proveedor del canal | Negocio |
 
-El detalle corresponde al módulo `legal/fiscal-pagos`, por escribir.
+El detalle está en el módulo `legal/fiscal-pagos`.
 
 ## Lo que cambia entre fases
 
