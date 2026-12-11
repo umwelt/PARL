@@ -25,7 +25,8 @@ Servidor de una zona de PARL. Expone la API definida en [`../api/openapi.yaml`](
 | Estado | Cantidad | Cuáles |
 |---|---|---|
 | Implementadas | 4 | `obtenerZona`, `cambiarEstadoServicio`, `listarNegocios`, `listarProductos` |
-| Con permisos aplicados y respuesta 501 | 27 | El resto del contrato |
+| Con permisos aplicados y respuesta 501 | 112 | El resto del contrato |
+| Avisos de proveedores, que responden 501 hasta que exista la verificación de firma | 3 | `recibirAvisoDePasarela`, `recibirAvisoDeFlota`, `recibirAvisoDeMensajeria` |
 
 ## Uso
 
@@ -91,7 +92,7 @@ Sin `PARL_BD_PRUEBAS`, las pruebas que usan la base de datos se omiten. Con `PAR
 | Archivo | Comprueba |
 |---|---|
 | `test_contrato.py` | La especificación es válida. Cada operación del contrato está en el servidor y el servidor no expone nada más bajo `/api/v1` |
-| `test_permisos.py` | Cada papel entra solo donde el contrato lo permite, en las 31 operaciones. Sesiones caducadas, falsificadas o sin vínculo no entran |
+| `test_permisos.py` | Cada papel entra solo donde el contrato lo permite, en todas las operaciones. Los avisos de proveedores no se procesan sin verificar la firma. Sesiones caducadas, falsificadas o sin vínculo no entran |
 | `test_zona.py` | Respuestas conformes a los esquemas, registro de auditoría, estado que sobrevive a un reinicio, validación de datos, configuración |
 | `test_catalogo.py` | Negocios y productos conformes a los esquemas, sin datos privados en la respuesta pública |
 | `test_separacion.py` | Requisito negativo N1 contra la base de datos: un negocio no ve ni cambia lo de otro. Auditoría inmutable. Migración reversible |
@@ -111,12 +112,13 @@ No hay que declarar la ruta ni los permisos: salen del contrato. Una operación 
 
 | Límite | Cuándo se resuelve |
 |---|---|
-| No hay operaciones para dar de alta negocios ni productos: se cargan por base de datos | Requiere añadirlas al contrato (API 0.2) |
-| Sin acceso por código al teléfono: las sesiones se emiten por línea de comandos | Requiere añadir las operaciones al contrato (API 0.2) |
+| El alta de negocios y productos está en el contrato pero sin implementar: se cargan por base de datos | H1 |
+| El acceso por código al teléfono está en el contrato pero sin implementar: las sesiones se emiten por línea de comandos | H1 |
 | Sin PostGIS: la ubicación se guarda como latitud y longitud | Cuando haga falta el polígono de la zona, en H1 |
 | El trigger de auditoría impide cambios, pero quien administra la base de datos puede quitarlo | Copia de la auditoría fuera del servidor, en el despliegue |
 | Las claves de integración (`X-PARL-Clave`) no se aceptan todavía | H9 |
 | Sin límites de uso por dirección | Antes de exponer el servidor a internet |
-| Sin revocación de sesiones | Con el acceso por código |
+| Sin revocación de sesiones ni segundo factor | Con el acceso por código |
+| Sin paginación ni claves de idempotencia | Con las primeras listas y altas, en H1 |
 
 No debe exponerse a internet en este estado.
