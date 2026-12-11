@@ -4,7 +4,7 @@ PARL es un marco abierto para que los restaurantes y comercios de una zona opere
 
 Cada zona que lo adopta crea su propia entidad, independiente de las demás. Lo que se comparte es este repositorio.
 
-> **Estado:** diseño inicial. Todavía no hay código ni plantillas revisadas por abogados. Este README describe el alcance y la estructura.
+> **Estado:** en construcción. Ya existen los módulos `modelo`, `operacion` y `gobernanza` en primera versión. Ninguna plantilla ha sido revisada por abogados y ninguna zona opera todavía.
 
 ## El problema
 
@@ -36,7 +36,7 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 
 | Módulo | Contenido | Estado |
 |---|---|---|
-| `gobernanza/` | Carta de principios, condiciones de uso del nombre PARL, reglas de contribución, papel del custodio | Por escribir |
+| `gobernanza/` | Carta de principios, condiciones de uso del nombre PARL, declaración de conformidad, papel del custodio, proceso de decisiones | Primera versión |
 | `legal/societario/` | Vehículos posibles y estatutos modelo: sociedad de los negocios (S. de R.L.), cooperativa de repartidores, asociación civil custodia | Por escribir |
 | `legal/laboral/` | Contrato de trabajo, política de turnos, alta ante el IMSS, tratamiento del capítulo de plataformas digitales de la Ley Federal del Trabajo, criterio sobre servicios especializados y su registro | Por escribir |
 | `legal/comercial/` | Contrato de servicio de reparto entre la entidad y cada negocio, niveles de servicio, responsabilidad por incidencias | Por escribir |
@@ -48,7 +48,7 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 | `software/repartidor/` | Aplicación del repartidor: turnos, ruta, prueba de entrega | Por diseñar |
 | `software/integraciones/` | Conexión con flotas externas para la fase inicial, pasarelas de pago y puntos de venta | Por diseñar |
 | `modelo/` | Hoja de costos por entrega, umbrales de viabilidad y análisis de sensibilidad | Primera versión para Ciudad de México |
-| `operacion/` | Guía de lanzamiento: captar los primeros negocios, mover clientes al canal propio, planear turnos de pico, calidad y atención de incidencias | Ensayo inicial hecho |
+| `operacion/` | Guía de lanzamiento: captar los primeros negocios, mover clientes al canal propio, planear turnos de pico, calidad y atención de incidencias | Primera versión |
 | `seguridad/` | Seguros, equipo, seguridad vial y protocolo de accidentes | Por escribir |
 | `local/` | Adaptaciones por estado y municipio: salarios mínimos, impuestos locales, licencias, reglas de tránsito | Ciudad de México en curso |
 | `indicadores/` | Métricas públicas de cada zona: entregas por hora, costo por entrega, tiempos, condiciones laborales | Por definir |
