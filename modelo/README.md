@@ -1,3 +1,11 @@
+---
+resumen: "Modelo de costos por pedido: cómo usarlo, qué supuestos tiene y cómo leer los umbrales de viabilidad."
+modulo: modelo
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `modelo`: modelo económico de PARL
 
 Este módulo responde una pregunta: **¿cuánto le cuesta a un negocio cada pedido entregado, según cómo se organice el reparto?** Compara cuatro opciones:

@@ -1,3 +1,11 @@
+---
+resumen: "Plantillas de operación: visita, adhesión, mensajes, línea base, tablero e incidencias."
+modulo: operacion
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Plantillas del módulo `operacion`
 
 | Archivo | Uso |

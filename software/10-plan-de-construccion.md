@@ -1,3 +1,11 @@
+---
+resumen: "Hitos de construcción del software y su avance."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 10. Plan de construcción
 
 Orden propuesto para pasar del diseño al código. Cada hito termina en algo que una zona puede usar o probar.

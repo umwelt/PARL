@@ -1,3 +1,11 @@
+---
+resumen: "Anexo con los tiempos, la puntualidad y las compensaciones pactadas en el contrato de servicio."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 03. Anexo de niveles de servicio
 
 | Campo | Valor |

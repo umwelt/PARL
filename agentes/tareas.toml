@@ -1,0 +1,246 @@
+# Índice de tareas para agentes y personas.
+# Es la fuente de agentes/indice-de-tareas.md, que se genera con:
+#   python3 agentes/parl_agentes.py generar
+#
+# Campos de cada tarea:
+#   id         identificador estable, en minúsculas y con guiones
+#   tarea      lo que alguien quiere hacer, en sus palabras
+#   fases      fases en que aplica (0, 1, 2)
+#   leer       documentos en el orden en que conviene leerlos
+#   usar       plantillas, archivos de datos o comandos
+#   persona    pasos que no puede hacer un agente solo
+#   grupo      "operar una zona" o "contribuir al proyecto"
+
+[[tarea]]
+id = "evaluar-viabilidad"
+grupo = "operar una zona"
+tarea = "Saber si conviene montar un reparto propio en una zona"
+fases = [0]
+leer = ["modelo/README.md", "operacion/01-eleccion-de-zona.md", "modelo/resultados/cdmx-2027.md"]
+usar = ["modelo/supuestos/PLANTILLA.toml", "python3 modelo/parl_modelo.py <supuestos.toml>"]
+persona = ["Decidir si se sigue adelante: lo deciden los negocios con sus números"]
+
+[[tarea]]
+id = "elegir-zona"
+grupo = "operar una zona"
+tarea = "Elegir la zona y su perímetro"
+fases = [0]
+leer = ["operacion/01-eleccion-de-zona.md", "local/README.md", "local/cdmx/pendientes-de-campo.md"]
+usar = ["software/zona.ejemplo.toml"]
+persona = ["Recorrer la zona y confirmar distancias y accesos en la calle"]
+
+[[tarea]]
+id = "captar-negocios"
+grupo = "operar una zona"
+tarea = "Reunir a los primeros 10 a 15 negocios"
+fases = [0]
+leer = ["operacion/02-captacion-de-negocios.md", "legal/competencia/README.md"]
+usar = ["operacion/plantillas/guion-de-visita.md", "operacion/plantillas/carta-de-adhesion.md", "operacion/plantillas/linea-base-negocios.csv"]
+persona = ["Visitar a cada negocio", "Firma de la carta de adhesión por quien decide en cada negocio"]
+
+[[tarea]]
+id = "lanzar-canal"
+grupo = "operar una zona"
+tarea = "Abrir el canal de pedidos propio con reparto externo (fase 0)"
+fases = [0]
+leer = ["operacion/09-calendario-de-lanzamiento.md", "legal/societario/05-fase-0-sin-entidad.md", "legal/comercial/04-contratar-una-flota-externa.md", "legal/consumidor-datos/01-obligaciones-frente-al-cliente.md", "software/nucleo/README.md"]
+usar = ["legal/consumidor-datos/02-terminos-del-canal.md", "legal/consumidor-datos/04-aviso-de-privacidad-modelo.md", "software/zona.ejemplo.toml"]
+persona = ["Contratar la flota externa y la pasarela de pagos", "Publicar términos y aviso de privacidad revisados por un abogado"]
+
+[[tarea]]
+id = "alta-negocio"
+grupo = "operar una zona"
+tarea = "Dar de alta un negocio en el canal"
+fases = [0, 1, 2]
+leer = ["software/03-api.md", "software/06-pagos.md", "legal/fiscal-pagos/01-quien-factura-que.md"]
+usar = ["Operaciones darDeAltaNegocio, cambiarDatosPrivados, iniciarAltaEnPasarela y crearProducto de software/api/openapi.yaml"]
+persona = ["El negocio completa su verificación en la pasarela", "En fase 1, firma del contrato de servicio de reparto"]
+
+[[tarea]]
+id = "migrar-clientes"
+grupo = "operar una zona"
+tarea = "Llevar a los clientes de las aplicaciones al canal propio"
+fases = [0, 1]
+leer = ["operacion/03-migracion-de-clientes.md", "legal/consumidor-datos/03-datos-personales.md"]
+usar = ["operacion/plantillas/mensajes-para-clientes.md"]
+persona = ["Enviar promociones solo a quien haya dado su consentimiento"]
+
+[[tarea]]
+id = "operacion-diaria"
+grupo = "operar una zona"
+tarea = "Llevar un día de servicio"
+fases = [0, 1, 2]
+leer = ["operacion/05-operacion-diaria.md", "seguridad/04-operacion-segura.md", "software/04-estados.md"]
+usar = ["seguridad/plantillas/revision-diaria.md"]
+persona = ["El despacho confirma o cambia cada asignación"]
+
+[[tarea]]
+id = "suspender-servicio"
+grupo = "operar una zona"
+tarea = "Reducir o suspender el servicio por lluvia, inundación o inseguridad"
+fases = [0, 1, 2]
+leer = ["seguridad/04-operacion-segura.md", "software/04-estados.md"]
+usar = ["Operación cambiarEstadoServicio de software/api/openapi.yaml"]
+persona = ["La decisión la toma el despacho o la coordinación, y queda a su nombre"]
+
+[[tarea]]
+id = "accidente"
+grupo = "operar una zona"
+tarea = "Atender un accidente o una emergencia de quien reparte"
+fases = [0, 1, 2]
+leer = ["agentes/limites.md", "seguridad/06-accidentes-y-emergencias.md", "seguridad/07-seguros.md"]
+usar = ["seguridad/plantillas/reporte-de-incidente.md"]
+persona = ["Llamar al 911 y atender a la persona", "Revisar el caso y decidir qué cambiar"]
+
+[[tarea]]
+id = "asalto-o-acoso"
+grupo = "operar una zona"
+tarea = "Responder a un asalto, acoso o agresión"
+fases = [0, 1, 2]
+leer = ["agentes/limites.md", "seguridad/08-seguridad-personal.md"]
+usar = ["seguridad/plantillas/reporte-de-incidente.md"]
+persona = ["Atender a la persona y decidir si se denuncia: lo decide ella"]
+
+[[tarea]]
+id = "incidencia-de-pedido"
+grupo = "operar una zona"
+tarea = "Resolver una queja o un problema con un pedido"
+fases = [0, 1, 2]
+leer = ["operacion/06-incidencias-y-calidad.md", "legal/consumidor-datos/01-obligaciones-frente-al-cliente.md"]
+usar = ["operacion/plantillas/registro-de-incidencias.csv"]
+persona = ["Fijar responsable y compensación cuando hay duda"]
+
+[[tarea]]
+id = "revision-semanal"
+grupo = "operar una zona"
+tarea = "Hacer la revisión semanal y comprobar las compuertas"
+fases = [0, 1, 2]
+leer = ["operacion/07-indicadores-y-compuertas.md", "indicadores/definiciones.md"]
+usar = ["operacion/plantillas/tablero-semanal.csv"]
+persona = ["Decidir el paso de fase: lo aprueban los miembros"]
+
+[[tarea]]
+id = "constituir-entidad"
+grupo = "operar una zona"
+tarea = "Constituir la entidad de reparto de los negocios"
+fases = [1]
+leer = ["legal/societario/01-formas-juridicas.md", "legal/societario/02-diseno-de-estatutos.md", "legal/societario/06-pasos-de-constitucion.md", "legal/societario/07-preguntas-para-el-notario.md"]
+usar = ["legal/societario/03-estatutos-modelo-srl.md"]
+persona = ["Revisión de abogado y notario", "Firma de los socios ante notario"]
+
+[[tarea]]
+id = "contratar-repartidores"
+grupo = "operar una zona"
+tarea = "Contratar a quienes reparten"
+fases = [1, 2]
+leer = ["legal/laboral/02-subcontratacion.md", "legal/laboral/01-mapa-de-obligaciones.md", "legal/laboral/04-variantes.md", "legal/laboral/06-preguntas-para-el-abogado.md", "seguridad/02-vehiculo-y-documentos.md", "seguridad/05-capacitacion.md"]
+usar = ["legal/laboral/plantillas/contrato-individual-de-trabajo.md", "legal/laboral/plantillas/lista-de-cumplimiento.md", "legal/laboral/plantillas/politica-de-asignacion.md"]
+persona = ["Revisión de un abogado laboral", "Firma del contrato y alta en la seguridad social"]
+
+[[tarea]]
+id = "planificar-turnos"
+grupo = "operar una zona"
+tarea = "Planificar los turnos de la semana"
+fases = [1, 2]
+leer = ["operacion/04-turnos-y-cobertura.md", "legal/laboral/05-jornada-y-turnos.md", "software/05-despacho.md"]
+usar = ["Operaciones planificarTurno y listarTurnosPlanificados de software/api/openapi.yaml"]
+persona = ["La coordinación publica el cuadrante y resuelve los cambios de turno"]
+
+[[tarea]]
+id = "medida-disciplinaria"
+grupo = "operar una zona"
+tarea = "Tratar una falta de quien reparte"
+fases = [1, 2]
+leer = ["legal/laboral/plantillas/politica-de-asignacion.md", "agentes/limites.md", "software/09-requisitos-de-origen.md"]
+usar = ["Operaciones registrarMedida y solicitarRevision de software/api/openapi.yaml"]
+persona = ["Toda medida la decide y firma una persona; la revisión, otra distinta"]
+
+[[tarea]]
+id = "pagos-y-facturacion"
+grupo = "operar una zona"
+tarea = "Entender cómo se cobra, quién factura y cómo se liquida el efectivo"
+fases = [0, 1, 2]
+leer = ["legal/fiscal-pagos/01-quien-factura-que.md", "legal/fiscal-pagos/03-flujo-de-pagos.md", "software/06-pagos.md", "legal/fiscal-pagos/05-preguntas-para-el-fiscalista.md"]
+usar = []
+persona = ["Confirmar el régimen fiscal con un contador", "Emitir las facturas"]
+
+[[tarea]]
+id = "derechos-de-datos"
+grupo = "operar una zona"
+tarea = "Atender una solicitud de acceso, rectificación, cancelación u oposición sobre datos personales"
+fases = [0, 1, 2]
+leer = ["legal/consumidor-datos/03-datos-personales.md", "software/08-privacidad-y-seguridad.md"]
+usar = ["Operaciones presentarSolicitudDeDerechos y resolverSolicitudDeDerechos de software/api/openapi.yaml"]
+persona = ["Verificar la identidad de quien pide y responder dentro del plazo legal"]
+
+[[tarea]]
+id = "informe-trimestral"
+grupo = "operar una zona"
+tarea = "Preparar y publicar el informe trimestral"
+fases = [0, 1, 2]
+leer = ["indicadores/README.md", "indicadores/definiciones.md", "indicadores/publicacion.md"]
+usar = ["indicadores/plantilla-trimestral.csv", "python3 indicadores/validar.py <informe.csv>"]
+persona = ["Aprobar la publicación"]
+
+[[tarea]]
+id = "servicio-a-terceros"
+grupo = "operar una zona"
+tarea = "Repartir para comercios que no son socios (fase 2)"
+fases = [2]
+leer = ["operacion/07-indicadores-y-compuertas.md", "legal/comercial/05-servicio-a-terceros.md"]
+usar = ["Operación crearClave de software/api/openapi.yaml"]
+persona = ["Firmar el contrato con cada comercio"]
+
+[[tarea]]
+id = "riesgos"
+grupo = "operar una zona"
+tarea = "Revisar los riesgos conocidos y su respuesta"
+fases = [0, 1, 2]
+leer = ["operacion/08-riesgos.md", "seguridad/01-panorama-de-riesgos.md"]
+usar = []
+persona = []
+
+[[tarea]]
+id = "usar-el-nombre"
+grupo = "operar una zona"
+tarea = "Presentar una zona como implementación de PARL"
+fases = [0, 1, 2]
+leer = ["gobernanza/CARTA-DE-PRINCIPIOS.md", "gobernanza/CONFORMIDAD.md", "gobernanza/USO-DEL-NOMBRE.md"]
+usar = ["gobernanza/zonas/README.md"]
+persona = ["Firmar la declaración de conformidad"]
+
+[[tarea]]
+id = "adaptar-localidad"
+grupo = "contribuir al proyecto"
+tarea = "Adaptar PARL a otra ciudad o estado"
+fases = [0, 1, 2]
+leer = ["local/README.md", "local/cdmx/README.md"]
+usar = ["local/PLANTILLA.md", "modelo/supuestos/PLANTILLA.toml"]
+persona = ["Confirmar las reglas locales con fuentes oficiales o un gestor"]
+
+[[tarea]]
+id = "instalar-servidor"
+grupo = "contribuir al proyecto"
+tarea = "Instalar y probar el servidor de una zona"
+fases = [0, 1, 2]
+leer = ["software/nucleo/README.md", "software/01-arquitectura.md"]
+usar = ["software/zona.ejemplo.toml", "python3 -m unittest discover -s pruebas -t ."]
+persona = []
+
+[[tarea]]
+id = "contribuir-software"
+grupo = "contribuir al proyecto"
+tarea = "Implementar una operación de la API"
+fases = [0, 1, 2]
+leer = ["CONTRIBUTING.md", "software/03-api.md", "software/09-requisitos-de-origen.md", "software/nucleo/README.md"]
+usar = ["software/api/openapi.yaml"]
+persona = ["Revisión y fusión por un mantenedor"]
+
+[[tarea]]
+id = "proponer-cambio-legal"
+grupo = "contribuir al proyecto"
+tarea = "Corregir o mejorar un documento legal"
+fases = [0, 1, 2]
+leer = ["legal/README.md", "CONTRIBUTING.md", "gobernanza/DECISIONES.md"]
+usar = []
+persona = ["Marcar un documento como revisado solo lo hace el profesional que lo revisó"]

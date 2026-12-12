@@ -1,3 +1,11 @@
+---
+resumen: "Preguntas laborales que bloquean la fase 1 y cómo registrar las respuestas."
+modulo: legal
+tipo: preguntas
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 06. Preguntas para el abogado
 
 | Campo | Valor |

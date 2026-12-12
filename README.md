@@ -1,3 +1,11 @@
+---
+resumen: "Qué es PARL, sus principios, sus módulos y su estado; punto de entrada para personas."
+modulo: raiz
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # PARL: Protocolo Abierto de Reparto Local
 
 PARL es un marco abierto para que los restaurantes y comercios de una zona operen su propio servicio de reparto, de forma legal y replicable. Incluye el software, las plantillas legales, el modelo económico y la guía de operación.
@@ -53,6 +61,7 @@ Los módulos son independientes. Una zona puede empezar con tres o cuatro y aña
 | `seguridad/` | Panorama de riesgos, vehículo y documentos, equipo, operación segura, capacitación, protocolo de accidentes, seguros y seguridad personal | Primera versión |
 | `local/` | Adaptaciones por estado y municipio: salarios mínimos, impuestos locales, licencias, reglas de tránsito. Incluye una plantilla | Primera versión para Ciudad de México |
 | `indicadores/` | Definición de cada indicador, reglas de publicación, formato del informe trimestral y un validador | Primera versión |
+| `agentes/` | Capa para agentes de IA: `AGENTS.md`, `llms.txt`, índice de tareas, límites, glosario, fichas de cada documento y un buscador | Primera versión |
 
 ### Estructura del repositorio
 
@@ -78,7 +87,10 @@ PARL/
 ├── seguridad/
 ├── local/
 │   └── cdmx/
-└── indicadores/
+├── indicadores/
+├── agentes/                (índice de tareas, límites, glosario, buscador)
+├── AGENTS.md               (instrucciones para agentes de IA)
+└── llms.txt                (documentos con su resumen, generado)
 ```
 
 ## Fases de adopción en una zona
@@ -113,7 +125,7 @@ Valores del primer ensayo para Ciudad de México con supuestos de 2027. Son ilus
 
 ## Cómo adoptar PARL en tu zona
 
-1. Lee `gobernanza/` y `operacion/`.
+1. Lee `gobernanza/` y `operacion/`. Si trabajas con un agente de IA, apúntalo a `AGENTS.md`: lo lleva al [índice de tareas](agentes/indice-de-tareas.md).
 2. Copia `local/cdmx/` como base y ajusta los valores de tu estado y municipio.
 3. Carga tus datos en `modelo/` y revisa si tu zona alcanza los umbrales.
 4. Empieza por la fase 0.

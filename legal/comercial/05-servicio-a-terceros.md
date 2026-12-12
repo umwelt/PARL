@@ -1,3 +1,11 @@
+---
+resumen: "Qué cambia al vender entregas a comercios que no son socios en la fase 2."
+modulo: legal
+tipo: analisis
+fases: [2]
+estado: borrador
+revision_profesional: true
+---
 # 05. Servicio a terceros en la fase 2
 
 | Campo | Valor |

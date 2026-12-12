@@ -1,3 +1,11 @@
+---
+resumen: "Separación entre negocios, datos mínimos por papel, auditoría y seguridad técnica."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 08. Privacidad y seguridad
 
 Requisitos de origen: `legal/consumidor-datos/03-datos-personales.md`, `legal/competencia/` y la carta de principios.

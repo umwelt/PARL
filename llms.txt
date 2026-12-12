@@ -1,0 +1,158 @@
+# PARL: Protocolo Abierto de Reparto Local
+
+> Manual abierto para que los restaurantes y comercios de una zona de México operen su propio servicio de reparto, de forma legal: software, plantillas legales, modelo económico y guía de operación. En español.
+
+Los documentos legales son borradores sin revisión profesional: sirven para entender y preparar la consulta, no son asesoría. Antes de actuar por una zona, lee los límites para agentes. Repositorio: https://github.com/umwelt/PARL. Este archivo se genera con `python3 agentes/parl_agentes.py generar`.
+
+## Empezar aquí
+
+- [Instrucciones para agentes de IA](https://raw.githubusercontent.com/umwelt/PARL/main/AGENTS.md): Instrucciones para agentes de IA: cómo orientarse en el repositorio, qué leer según la tarea y qué no hacer sin una persona.
+- [Índice de tareas](https://raw.githubusercontent.com/umwelt/PARL/main/agentes/indice-de-tareas.md): Tabla de tareas operativas: qué leer, qué plantilla o herramienta usar y qué paso necesita a una persona.
+- [Límites para agentes de IA](https://raw.githubusercontent.com/umwelt/PARL/main/agentes/limites.md): Lo que un agente de IA nunca hace solo en una zona de PARL y cómo debe actuar ante una emergencia.
+- [Glosario](https://raw.githubusercontent.com/umwelt/PARL/main/agentes/glosario.md): Significado de los términos del protocolo: zona, entidad, fase, compuerta, despacho, papeles, marcas de certeza.
+- [PARL: Protocolo Abierto de Reparto Local](https://raw.githubusercontent.com/umwelt/PARL/main/README.md): Qué es PARL, sus principios, sus módulos y su estado; punto de entrada para personas.
+
+## Operación de una zona
+
+- [01. Elección de zona](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/01-eleccion-de-zona.md): Cómo elegir la zona: densidad, distancias, número de negocios y entregas por hora.
+- [02. Captación de los primeros negocios](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/02-captacion-de-negocios.md): Cómo reunir a los primeros 10 a 15 negocios y comprometerlos.
+- [03. Migración de clientes al canal propio](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/03-migracion-de-clientes.md): Cómo llevar a los clientes de las aplicaciones al canal propio.
+- [04. Turnos y cobertura de picos](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/04-turnos-y-cobertura.md): Cómo planificar turnos para cubrir los picos de comida y cena sin pagar horas vacías.
+- [05. Operación diaria](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/05-operacion-diaria.md): Cómo funciona un día de servicio, quién hace qué y con qué estándares de tiempo.
+- [06. Incidencias y calidad](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/06-incidencias-y-calidad.md): Cómo se resuelven las incidencias de pedidos, quién responde y qué compensación se da.
+- [07. Indicadores y compuertas](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/07-indicadores-y-compuertas.md): Indicadores semanales y compuertas A, B y C que deciden el paso de fase.
+- [08. Riesgos](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/08-riesgos.md): Registro de riesgos conocidos con prevención y respuesta prevista.
+- [09. Calendario de lanzamiento](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/09-calendario-de-lanzamiento.md): Calendario orientativo de 24 semanas para lanzar una zona, con puntos de control.
+- [Módulo `operacion`: guía de lanzamiento de una zona](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/README.md): Guía de lanzamiento de una zona, de la elección al paso a la fase 1.
+- [Plantillas del módulo `operacion`](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/plantillas/README.md): Plantillas de operación: visita, adhesión, mensajes, línea base, tablero e incidencias.
+- [Carta de adhesión al piloto de reparto local](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/plantillas/carta-de-adhesion.md): Carta con la que un negocio se suma al piloto de la zona.
+- [Guion de visita a un negocio](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/plantillas/guion-de-visita.md): Guion de 20 minutos para visitar a un negocio y presentarle las cifras de la zona.
+- [Mensajes para clientes](https://raw.githubusercontent.com/umwelt/PARL/main/operacion/plantillas/mensajes-para-clientes.md): Mensajes para invitar a los clientes al canal propio sin prometer de más.
+
+## Seguridad de quienes reparten
+
+- [01. Panorama de riesgos](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/01-panorama-de-riesgos.md): Riesgos de quienes reparten: accidentes viales, asaltos, clima y presión de tiempo.
+- [02. Vehículo y documentos](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/02-vehiculo-y-documentos.md): Licencia, placas, seguro y documentos que necesita cada vehículo de reparto.
+- [03. Equipo](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/03-equipo.md): Equipo de protección que la entidad proporciona o costea.
+- [04. Operación segura](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/04-operacion-segura.md): Reglas de operación segura para el sistema, el despacho y quien reparte, incluida la suspensión por lluvia.
+- [05. Capacitación](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/05-capacitacion.md): Capacitación inicial y continua de quienes reparten.
+- [06. Accidentes y emergencias](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/06-accidentes-y-emergencias.md): Qué hacer si quien reparte tiene un accidente o una emergencia: primero la persona, llamar a emergencias, avisar al despacho y reportar.
+- [07. Seguros](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/07-seguros.md): Qué seguros cubren cada riesgo y qué preguntar a la aseguradora.
+- [08. Seguridad personal](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/08-seguridad-personal.md): Prevención y respuesta ante asaltos, acoso y violencia.
+- [Módulo `seguridad`](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/README.md): Módulo de seguridad de quienes reparten y seguros de la entidad.
+- [Reporte de incidente](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/plantillas/reporte-de-incidente.md): Formulario para registrar accidentes, casi accidentes, asaltos y agresiones.
+- [Revisión diaria](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/plantillas/revision-diaria.md): Revisión de dos minutos del vehículo y el equipo antes de cada turno.
+
+## Legal
+
+- [Módulos legales de PARL](https://raw.githubusercontent.com/umwelt/PARL/main/legal/README.md): Módulos legales: estados de revisión, ficha de cada documento y marcas de certeza.
+- [01. Mapa de contratos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/01-mapa-de-contratos.md): Qué contratos hay entre negocios, entidad, flota externa y clientes, y qué riesgos tiene cada uno.
+- [02. Contrato de servicio de reparto: modelo entre la entidad y un negocio](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/02-contrato-de-servicio-de-reparto.md): Modelo de contrato de servicio de reparto entre la entidad y un negocio miembro.
+- [03. Anexo de niveles de servicio](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/03-anexo-de-niveles-de-servicio.md): Anexo con los tiempos, la puntualidad y las compensaciones pactadas en el contrato de servicio.
+- [04. Contratar una flota externa](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/04-contratar-una-flota-externa.md): Qué revisar y negociar al comprar el reparto a una flota externa por entrega.
+- [05. Servicio a terceros en la fase 2](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/05-servicio-a-terceros.md): Qué cambia al vender entregas a comercios que no son socios en la fase 2.
+- [Módulo `legal/comercial`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/comercial/README.md): Módulo de contratos entre participantes.
+- [Módulo `legal/competencia`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/competencia/README.md): Límites de la colaboración entre negocios competidores: precios, información y acuerdos prohibidos.
+- [01. Obligaciones frente al cliente](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/01-obligaciones-frente-al-cliente.md): Qué se debe informar al cliente, quién responde y cómo se atienden las reclamaciones.
+- [02. Términos y condiciones del canal: modelo](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/02-terminos-del-canal.md): Modelo de términos y condiciones del canal de pedidos.
+- [03. Datos personales](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/03-datos-personales.md): Tratamiento de datos personales: responsables, consentimiento, conservación y derechos de las personas.
+- [04. Aviso de privacidad para clientes: modelo](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/04-aviso-de-privacidad-modelo.md): Modelo de aviso de privacidad para clientes del canal.
+- [05. Preguntas para el abogado](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/05-preguntas-para-el-abogado.md): Preguntas abiertas sobre consumo y datos personales para llevar a un abogado.
+- [Módulo `legal/consumidor-datos`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/README.md): Módulo de relación con el cliente final y datos personales.
+- [01. Quién factura qué](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/01-quien-factura-que.md): Qué factura cada parte en un pedido: venta, envío, cuota del canal y propina.
+- [02. Régimen fiscal de plataformas](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/02-regimen-de-plataformas.md): Régimen fiscal de plataformas tecnológicas y por qué el canal no debe cobrar por cuenta de los negocios.
+- [03. Flujo de pagos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/03-flujo-de-pagos.md): Cómo se mueve el dinero de un pedido con pago dividido en origen, efectivo y reembolsos.
+- [04. Impuestos y obligaciones de la entidad de reparto](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/04-impuestos-de-la-entidad.md): Impuestos y obligaciones de la entidad de reparto como sociedad mercantil.
+- [05. Preguntas para el fiscalista](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/05-preguntas-para-el-fiscalista.md): Preguntas abiertas para llevar a un fiscalista.
+- [Módulo `legal/fiscal-pagos`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/README.md): Módulo de facturación, flujo de pagos e impuestos.
+- [01. Mapa de obligaciones de la entidad como empleadora](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/01-mapa-de-obligaciones.md): Obligaciones de la entidad como empleadora de quienes reparten: contrato, seguridad social, salario, jornada.
+- [02. Subcontratación: por qué no se comparten repartidores](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/02-subcontratacion.md): Por qué el repartidor de un negocio no puede llevar pedidos de otro: la ley prohíbe compartir personal y regula los servicios especializados.
+- [03. Trabajo en plataformas digitales](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/03-plataformas-digitales.md): Capítulo de plataformas digitales de la Ley Federal del Trabajo y cuándo alcanza a una entidad local.
+- [04. Variantes de organización de quienes reparten](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/04-variantes.md): Tres formas de organizar a quienes reparten: empleo, red abierta o cooperativa, comparadas.
+- [05. Jornada y turnos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/05-jornada-y-turnos.md): Límites legales de jornada, descansos y horas extra que deben respetar los turnos.
+- [06. Preguntas para el abogado](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/06-preguntas-para-el-abogado.md): Preguntas laborales que bloquean la fase 1 y cómo registrar las respuestas.
+- [Módulo `legal/laboral`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/README.md): Módulo laboral: cómo compartir un servicio de reparto sin infringir la ley de subcontratación.
+- [Plantillas laborales](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/plantillas/README.md): Plantillas laborales y advertencia de revisión obligatoria.
+- [Contrato individual de trabajo: modelo para persona repartidora](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/plantillas/contrato-individual-de-trabajo.md): Modelo de contrato individual de trabajo para una persona repartidora.
+- [Lista de cumplimiento laboral](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/plantillas/lista-de-cumplimiento.md): Lista de verificación de las obligaciones laborales de la entidad.
+- [Política de asignación, evaluación y medidas disciplinarias](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/plantillas/politica-de-asignacion.md): Política de asignación de pedidos, evaluación y medidas disciplinarias, con revisión humana.
+- [01. Formas jurídicas](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/01-formas-juridicas.md): Formas jurídicas posibles para la entidad de reparto y cuál cumple mejor la carta.
+- [02. Diseño de estatutos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/02-diseno-de-estatutos.md): Cómo se traduce cada principio de la carta en cláusulas de los estatutos.
+- [03. Estatutos modelo: sociedad de responsabilidad limitada de los negocios](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/03-estatutos-modelo-srl.md): Estatutos modelo de una sociedad de responsabilidad limitada de los negocios.
+- [04. Cooperativa de repartidores](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/04-cooperativa-de-repartidores.md): Cuándo y cómo se organiza la entidad como cooperativa de quienes reparten.
+- [05. La fase 0 sin constituir una entidad](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/05-fase-0-sin-entidad.md): Si hace falta constituir una persona jurídica para compartir solo el canal de pedidos en la fase 0.
+- [06. Pasos de constitución](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/06-pasos-de-constitucion.md): Secuencia orientativa para constituir la entidad ante notario, Hacienda y seguridad social.
+- [07. Preguntas para el notario, el corredor y el fiscalista](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/07-preguntas-para-el-notario.md): Preguntas para el notario, el corredor público y el fiscalista.
+- [Módulo `legal/societario`](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/README.md): Módulo de forma jurídica y estatutos de la entidad.
+
+## Modelo económico
+
+- [Módulo `modelo`: modelo económico de PARL](https://raw.githubusercontent.com/umwelt/PARL/main/modelo/README.md): Modelo de costos por pedido: cómo usarlo, qué supuestos tiene y cómo leer los umbrales de viabilidad.
+- [Resultados del modelo: Ciudad de México, zona piloto (2027)](https://raw.githubusercontent.com/umwelt/PARL/main/modelo/resultados/cdmx-2027.md): Resultados generados del modelo económico: Ciudad de México, zona piloto, 2027.
+
+## Indicadores
+
+- [Módulo `indicadores`](https://raw.githubusercontent.com/umwelt/PARL/main/indicadores/README.md): Qué mide una zona, cómo lo calcula y cómo publica su informe trimestral.
+- [Definiciones de los indicadores](https://raw.githubusercontent.com/umwelt/PARL/main/indicadores/definiciones.md): Definición y cálculo de cada indicador del informe trimestral.
+- [Publicación de indicadores](https://raw.githubusercontent.com/umwelt/PARL/main/indicadores/publicacion.md): Qué se publica, qué no se comparte entre negocios y cómo se valida el informe.
+
+## Software
+
+- [01. Arquitectura](https://raw.githubusercontent.com/umwelt/PARL/main/software/01-arquitectura.md): Arquitectura del sistema: componentes, tecnología, despliegue por zona y modo degradado.
+- [02. Modelo de datos](https://raw.githubusercontent.com/umwelt/PARL/main/software/02-modelo-de-datos.md): Tablas, reglas de acceso por papel y plazos de conservación de datos.
+- [03. API](https://raw.githubusercontent.com/umwelt/PARL/main/software/03-api.md): Principios de la API común, papeles, autenticación, recursos y convenciones.
+- [04. Estados](https://raw.githubusercontent.com/umwelt/PARL/main/software/04-estados.md): Ciclo de vida de pedidos, entregas, pagos, turnos y estado del servicio.
+- [05. Despacho](https://raw.githubusercontent.com/umwelt/PARL/main/software/05-despacho.md): Reglas de asignación y agrupación de entregas y lo que ve cada quien.
+- [06. Pagos](https://raw.githubusercontent.com/umwelt/PARL/main/software/06-pagos.md): Pago dividido en origen, efectivo, reembolsos, contracargos y conciliación.
+- [07. Integraciones](https://raw.githubusercontent.com/umwelt/PARL/main/software/07-integraciones.md): Interfaces con pasarela, flotas, mensajería, puntos de venta y mapas.
+- [08. Privacidad y seguridad](https://raw.githubusercontent.com/umwelt/PARL/main/software/08-privacidad-y-seguridad.md): Separación entre negocios, datos mínimos por papel, auditoría y seguridad técnica.
+- [09. Requisitos de origen](https://raw.githubusercontent.com/umwelt/PARL/main/software/09-requisitos-de-origen.md): De qué regla legal o de la carta viene cada restricción del software, y los requisitos negativos.
+- [10. Plan de construcción](https://raw.githubusercontent.com/umwelt/PARL/main/software/10-plan-de-construccion.md): Hitos de construcción del software y su avance.
+- [Módulo `software`](https://raw.githubusercontent.com/umwelt/PARL/main/software/README.md): Módulo de software: componentes, decisiones y documentos de diseño.
+- [Registro de decisiones de arquitectura](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/README.md): Registro de decisiones de arquitectura.
+- [Núcleo](https://raw.githubusercontent.com/umwelt/PARL/main/software/nucleo/README.md): Cómo instalar, configurar y probar el servidor de una zona, y qué hace hoy.
+
+## Localidades
+
+- [[Localidad]](https://raw.githubusercontent.com/umwelt/PARL/main/local/PLANTILLA.md): Plantilla para documentar una nueva localidad: tránsito, trámites, salarios y pendientes de campo.
+- [Módulo `local`](https://raw.githubusercontent.com/umwelt/PARL/main/local/README.md): Qué cambia de una ciudad a otra y cómo se documenta una localidad nueva.
+- [Ciudad de México](https://raw.githubusercontent.com/umwelt/PARL/main/local/cdmx/README.md): Ciudad de México: datos locales y enlaces a tránsito, trámites y pendientes de campo.
+- [Ciudad de México: pendientes de campo](https://raw.githubusercontent.com/umwelt/PARL/main/local/cdmx/pendientes-de-campo.md): Lo que solo se puede saber en la calle en Ciudad de México y aún no se ha comprobado.
+- [Ciudad de México: trámites locales](https://raw.githubusercontent.com/umwelt/PARL/main/local/cdmx/tramites.md): Trámites locales de Ciudad de México que hay que confirmar con un gestor o abogado.
+- [Ciudad de México: tránsito y reparto](https://raw.githubusercontent.com/umwelt/PARL/main/local/cdmx/transito-y-reparto.md): Reglas de tránsito para el reparto en moto y bicicleta en Ciudad de México y sus zonas grises.
+
+## Gobernanza
+
+- [Carta de principios de PARL](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/CARTA-DE-PRINCIPIOS.md): Principios que debe cumplir toda zona: propiedad, voto, datos, trabajo, transparencia y salida.
+- [Código de conducta](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/CODIGO-DE-CONDUCTA.md): Normas de conducta en los espacios del proyecto y cómo se aplican.
+- [Declaración de conformidad](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/CONFORMIDAD.md): Cómo una zona declara que cumple la carta y puede presentarse como implementación de PARL.
+- [El custodio](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/CUSTODIO.md): Quién custodia el repositorio, el nombre y la carta, y qué no puede hacer.
+- [Cómo se toman las decisiones](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/DECISIONES.md): Cómo se toman y registran las decisiones del proyecto.
+- [Módulo `gobernanza`](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/README.md): Módulo de gobernanza: carta, uso del nombre, conformidad, custodio y decisiones.
+- [Uso del nombre PARL](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/USO-DEL-NOMBRE.md): Cuándo se puede usar el nombre PARL y cuándo no.
+- [Registro de zonas](https://raw.githubusercontent.com/umwelt/PARL/main/gobernanza/zonas/README.md): Registro público de zonas con declaración de conformidad.
+
+## Proyecto
+
+- [Cómo contribuir a PARL](https://raw.githubusercontent.com/umwelt/PARL/main/CONTRIBUTING.md): Cómo contribuir: tipos de aportación, flujo de solicitudes de cambio y convenciones.
+- [Mantenedores de PARL](https://raw.githubusercontent.com/umwelt/PARL/main/MAINTAINERS.md): Quién mantiene el repositorio, cómo se pide ser mantenedor y relaciones comerciales declaradas.
+- [Módulo `agentes`](https://raw.githubusercontent.com/umwelt/PARL/main/agentes/README.md): Capa para agentes de IA: qué archivos la forman, cómo se generan y cómo se comprueban.
+
+## Optional
+
+- [Fuentes del módulo de seguridad](https://raw.githubusercontent.com/umwelt/PARL/main/seguridad/FUENTES.md): Fuentes consultadas para el módulo de seguridad.
+- [Fuentes del módulo de consumidor y datos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/consumidor-datos/FUENTES.md): Fuentes consultadas para el módulo de consumidor y datos.
+- [Fuentes del módulo fiscal y de pagos](https://raw.githubusercontent.com/umwelt/PARL/main/legal/fiscal-pagos/FUENTES.md): Fuentes consultadas para el módulo fiscal y de pagos.
+- [Fuentes del módulo laboral](https://raw.githubusercontent.com/umwelt/PARL/main/legal/laboral/FUENTES.md): Fuentes consultadas para el módulo laboral.
+- [Fuentes del módulo societario](https://raw.githubusercontent.com/umwelt/PARL/main/legal/societario/FUENTES.md): Fuentes consultadas para el módulo societario.
+- [Fuentes de los datos del modelo](https://raw.githubusercontent.com/umwelt/PARL/main/modelo/FUENTES.md): Fuentes de los supuestos del modelo económico.
+- [0001. API primero](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0001-api-primero.md): Decisión: la especificación de la API se acuerda antes que el código.
+- [0002. Python, FastAPI y PostgreSQL](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0002-python-fastapi-postgresql.md): Decisión: servidor en Python con FastAPI y PostgreSQL.
+- [0003. Una instalación por zona](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0003-una-instalacion-por-zona.md): Decisión: cada zona instala y opera su propia copia, sin servidor central.
+- [0004. Pago dividido en origen](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0004-pago-dividido-en-origen.md): Decisión: el cobro se divide en la pasarela y el sistema nunca guarda dinero de ventas.
+- [0005. El reparto como interfaz](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0005-reparto-como-interfaz.md): Decisión: flota propia y flota externa se usan a través de la misma interfaz.
+- [0006. Sin presión de tiempo por diseño](https://raw.githubusercontent.com/umwelt/PARL/main/software/decisiones/0006-sin-presion-de-tiempo.md): Decisión: sin cuentas regresivas, clasificaciones ni sanciones automáticas, con pruebas.
+
+## Especificación de la API
+
+- [openapi.yaml](https://raw.githubusercontent.com/umwelt/PARL/main/software/api/openapi.yaml): Especificación OpenAPI 3.1 de la API de una zona. Cada operación declara sus papeles en `x-papeles`.

@@ -1,3 +1,11 @@
+---
+resumen: "Plantilla para documentar una nueva localidad: tránsito, trámites, salarios y pendientes de campo."
+modulo: local
+tipo: plantilla
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # [Localidad]
 
 | Campo | Valor |

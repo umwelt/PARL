@@ -12,4 +12,5 @@
 
 ## Comprobaciones
 
+- [ ] Si añadí o cambié documentos, tienen su ficha y `python3 agentes/parl_agentes.py validar` pasa
 - [ ] Acepto que la contribución se publique bajo las licencias del repositorio

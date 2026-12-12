@@ -389,7 +389,12 @@ def informe(s: dict, origen: str = "") -> str:
     z = r["zona"]
     p, sub, hib, fin = r["flota_propia"], r["subcontratado"], r["hibrido"], r["finanzas"]
     u = r["umbrales"]
-    out = [f"# Resultados del modelo: {z['nombre']} ({z['anio']})", ""]
+    resumen = json.dumps(f"Resultados generados del modelo económico: {z['nombre']}, {z['anio']}.",
+                         ensure_ascii=False)
+    # Ficha para la capa de agentes (ver agentes/README.md).
+    out = ["---", f"resumen: {resumen}", "modulo: modelo", "tipo: resultado", "fases: [0, 1, 2]",
+           "estado: generado", "revision_profesional: false", "---",
+           f"# Resultados del modelo: {z['nombre']} ({z['anio']})", ""]
     out.append("Archivo generado por `modelo/parl_modelo.py`. No lo edites a mano: "
                "cambia los supuestos y vuelve a generarlo.")
     if origen:

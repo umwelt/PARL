@@ -1,3 +1,11 @@
+---
+resumen: "Cómo instalar, configurar y probar el servidor de una zona, y qué hace hoy."
+modulo: software
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Núcleo
 
 Servidor de una zona de PARL. Expone la API definida en [`../api/openapi.yaml`](../api/openapi.yaml).

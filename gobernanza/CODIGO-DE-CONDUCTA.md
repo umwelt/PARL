@@ -1,3 +1,11 @@
+---
+resumen: "Normas de conducta en los espacios del proyecto y cómo se aplican."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Código de conducta
 
 PARL reúne a personas con posiciones muy distintas: dueños de negocios, repartidores, programadores, abogados, organizadores. Este código busca que puedan trabajar juntas.

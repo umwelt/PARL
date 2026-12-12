@@ -1,3 +1,11 @@
+---
+resumen: "Capacitación inicial y continua de quienes reparten."
+modulo: seguridad
+tipo: guia
+fases: [1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 05. Capacitación
 
 Los reportes consultados señalan la falta de capacitación como una de las causas principales de las muertes de motociclistas. Tener licencia no equivale a saber conducir en tráfico con carga.

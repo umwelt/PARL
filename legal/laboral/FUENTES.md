@@ -1,3 +1,11 @@
+---
+resumen: "Fuentes consultadas para el módulo laboral."
+modulo: legal
+tipo: fuentes
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Fuentes del módulo laboral
 
 Consultadas el 11 de diciembre de 2026. Las afirmaciones marcadas como (norma) en este módulo proceden de estas fuentes. Varias son resúmenes y no el texto oficial consolidado: una revisión profesional debe contrastarlas con la ley vigente.

@@ -1,3 +1,11 @@
+---
+resumen: "Modelo de contrato de servicio de reparto entre la entidad y un negocio miembro."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 02. Contrato de servicio de reparto: modelo entre la entidad y un negocio
 
 | Campo | Valor |

@@ -1,3 +1,11 @@
+---
+resumen: "Capítulo de plataformas digitales de la Ley Federal del Trabajo y cuándo alcanza a una entidad local."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 03. Trabajo en plataformas digitales
 
 | Campo | Valor |

@@ -1,3 +1,11 @@
+---
+resumen: "Secuencia orientativa para constituir la entidad ante notario, Hacienda y seguridad social."
+modulo: legal
+tipo: guia
+fases: [1]
+estado: borrador
+revision_profesional: true
+---
 # 06. Pasos de constitución
 
 | Campo | Valor |

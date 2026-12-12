@@ -1,3 +1,11 @@
+---
+resumen: "Cómo contribuir: tipos de aportación, flujo de solicitudes de cambio y convenciones."
+modulo: raiz
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Cómo contribuir a PARL
 
 Gracias por tu interés. PARL acepta código, plantillas legales, adaptaciones locales y datos de operación.
@@ -21,6 +29,8 @@ Nadie que no sea mantenedor puede escribir directamente en `main`.
 | Plantillas legales (`legal/`) | Indicar quién la revisó, en qué fecha y contra qué versión de la ley. Si nadie la ha revisado, decirlo de forma visible |
 | Adaptaciones locales (`local/`) | Citar la fuente oficial de cada valor (salarios, impuestos, reglamentos) y su fecha |
 | Modelo y datos (`modelo/`, `indicadores/`) | Separar datos reales de supuestos |
+| Cualquier documento `.md` | Una ficha al principio, con resumen, módulo, tipo, fases, estado y si necesita revisión profesional. Ver [`agentes/README.md`](agentes/README.md). `python3 agentes/parl_agentes.py validar` lo comprueba |
+| Tareas operativas | Se editan en `agentes/tareas.toml` y se regenera el índice con `python3 agentes/parl_agentes.py generar` |
 
 ## Licencia de las contribuciones
 

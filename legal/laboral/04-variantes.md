@@ -1,3 +1,11 @@
+---
+resumen: "Tres formas de organizar a quienes reparten: empleo, red abierta o cooperativa, comparadas."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 04. Variantes de organización de quienes reparten
 
 | Campo | Valor |

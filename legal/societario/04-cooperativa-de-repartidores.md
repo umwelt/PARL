@@ -1,3 +1,11 @@
+---
+resumen: "Cuándo y cómo se organiza la entidad como cooperativa de quienes reparten."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 04. Cooperativa de repartidores
 
 | Campo | Valor |

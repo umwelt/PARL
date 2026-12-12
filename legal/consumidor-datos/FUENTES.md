@@ -1,3 +1,11 @@
+---
+resumen: "Fuentes consultadas para el módulo de consumidor y datos."
+modulo: legal
+tipo: fuentes
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Fuentes del módulo de consumidor y datos
 
 Consultadas el 11 de diciembre de 2026.

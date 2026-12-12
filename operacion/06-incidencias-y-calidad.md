@@ -1,3 +1,11 @@
+---
+resumen: "Cómo se resuelven las incidencias de pedidos, quién responde y qué compensación se da."
+modulo: operacion
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 06. Incidencias y calidad
 
 En un servicio compartido, las incidencias mal resueltas rompen la confianza entre miembros antes que la relación con los clientes. Este capítulo fija de antemano quién responde por qué.

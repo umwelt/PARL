@@ -1,3 +1,11 @@
+---
+resumen: "Régimen fiscal de plataformas tecnológicas y por qué el canal no debe cobrar por cuenta de los negocios."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 02. Régimen fiscal de plataformas
 
 | Campo | Valor |

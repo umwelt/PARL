@@ -1,3 +1,11 @@
+---
+resumen: "Módulos legales: estados de revisión, ficha de cada documento y marcas de certeza."
+modulo: legal
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulos legales de PARL
 
 Aquí viven los análisis y las plantillas legales del proyecto. Todo está referido al derecho mexicano.

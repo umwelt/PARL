@@ -1,3 +1,11 @@
+---
+resumen: "Mensajes para invitar a los clientes al canal propio sin prometer de más."
+modulo: operacion
+tipo: plantilla
+fases: [0, 1]
+estado: borrador
+revision_profesional: false
+---
 # Mensajes para clientes
 
 Textos para adaptar. Sustituye lo que va entre corchetes. No prometas nada que el servicio no cumpla.

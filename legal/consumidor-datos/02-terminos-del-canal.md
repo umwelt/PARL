@@ -1,3 +1,11 @@
+---
+resumen: "Modelo de términos y condiciones del canal de pedidos."
+modulo: legal
+tipo: plantilla
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 02. Términos y condiciones del canal: modelo
 
 | Campo | Valor |

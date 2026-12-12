@@ -1,3 +1,11 @@
+---
+resumen: "Equipo de protección que la entidad proporciona o costea."
+modulo: seguridad
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 03. Equipo
 
 La carta de principios establece que la entidad proporciona o costea el equipo de seguridad. El modelo económico usa 2,500 pesos por persona como supuesto; cada zona debe presupuestarlo con precios reales.

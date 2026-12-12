@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de gobernanza: carta, uso del nombre, conformidad, custodio y decisiones."
+modulo: gobernanza
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `gobernanza`
 
 Cómo se gobierna PARL como proyecto abierto, qué debe cumplir una zona para usar el nombre, y quién decide qué.

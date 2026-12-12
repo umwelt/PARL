@@ -1,3 +1,11 @@
+---
+resumen: "De qué regla legal o de la carta viene cada restricción del software, y los requisitos negativos."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 09. Requisitos de origen
 
 Cada restricción del software viene de otro módulo de PARL. Esta tabla las traza, para que quien cambie el código sepa qué regla está tocando y a quién preguntar.

@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de relación con el cliente final y datos personales."
+modulo: legal
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/consumidor-datos`
 
 | Campo | Valor |

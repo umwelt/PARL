@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de facturación, flujo de pagos e impuestos."
+modulo: legal
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/fiscal-pagos`
 
 | Campo | Valor |

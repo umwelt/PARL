@@ -1,3 +1,11 @@
+---
+resumen: "Interfaces con pasarela, flotas, mensajería, puntos de venta y mapas."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 07. Integraciones
 
 Cada servicio externo se usa a través de una interfaz fija. El núcleo conoce la interfaz, no al proveedor.

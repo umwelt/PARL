@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de software: componentes, decisiones y documentos de diseño."
+modulo: software
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `software`
 
 Diseño del software de PARL: arquitectura, modelo de datos y la API común que conecta sus componentes.

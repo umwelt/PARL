@@ -1,3 +1,11 @@
+---
+resumen: "Formulario para registrar accidentes, casi accidentes, asaltos y agresiones."
+modulo: seguridad
+tipo: plantilla
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Reporte de incidente
 
 Para accidentes, casi accidentes, asaltos, agresiones y averías con riesgo. Lo llena el despacho o la coordinación el mismo día, con la persona si está en condiciones.

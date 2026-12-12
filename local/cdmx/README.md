@@ -1,3 +1,11 @@
+---
+resumen: "Ciudad de México: datos locales y enlaces a tránsito, trámites y pendientes de campo."
+modulo: local
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Ciudad de México
 
 | Campo | Valor |

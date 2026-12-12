@@ -1,3 +1,11 @@
+---
+resumen: "Plantillas laborales y advertencia de revisión obligatoria."
+modulo: legal
+tipo: indice
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Plantillas laborales
 
 | Archivo | Uso | Estado |

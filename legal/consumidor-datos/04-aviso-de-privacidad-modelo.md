@@ -1,3 +1,11 @@
+---
+resumen: "Modelo de aviso de privacidad para clientes del canal."
+modulo: legal
+tipo: plantilla
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 04. Aviso de privacidad para clientes: modelo
 
 | Campo | Valor |

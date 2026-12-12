@@ -1,3 +1,11 @@
+---
+resumen: "Preguntas abiertas para llevar a un fiscalista."
+modulo: legal
+tipo: preguntas
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 05. Preguntas para el fiscalista
 
 | Campo | Valor |

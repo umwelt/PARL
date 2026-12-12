@@ -1,3 +1,11 @@
+---
+resumen: "Cómo se traduce cada principio de la carta en cláusulas de los estatutos."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 02. Diseño de estatutos
 
 | Campo | Valor |

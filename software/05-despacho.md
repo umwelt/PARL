@@ -1,3 +1,11 @@
+---
+resumen: "Reglas de asignación y agrupación de entregas y lo que ve cada quien."
+modulo: software
+tipo: especificacion
+fases: [1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 05. Despacho
 
 Cómo se asignan las entregas. Este documento convierte en reglas de software la política de `legal/laboral/plantillas/politica-de-asignacion.md` y el capítulo `seguridad/04-operacion-segura.md`.

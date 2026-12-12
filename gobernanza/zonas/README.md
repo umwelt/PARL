@@ -1,3 +1,11 @@
+---
+resumen: "Registro público de zonas con declaración de conformidad."
+modulo: gobernanza
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Registro de zonas
 
 Lista pública de zonas que han declarado su conformidad con la carta de PARL. Cada zona tiene un archivo propio en esta carpeta, creado con la plantilla de `../CONFORMIDAD.md`.

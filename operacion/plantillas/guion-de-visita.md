@@ -1,3 +1,11 @@
+---
+resumen: "Guion de 20 minutos para visitar a un negocio y presentarle las cifras de la zona."
+modulo: operacion
+tipo: plantilla
+fases: [0]
+estado: borrador
+revision_profesional: false
+---
 # Guion de visita a un negocio
 
 Duración: 20 minutos. Hablar con quien decide. Llevar las cifras de la zona calculadas con el módulo `modelo`.

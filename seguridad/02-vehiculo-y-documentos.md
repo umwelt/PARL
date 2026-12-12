@@ -1,3 +1,11 @@
+---
+resumen: "Licencia, placas, seguro y documentos que necesita cada vehículo de reparto."
+modulo: seguridad
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 02. Vehículo y documentos
 
 Requisitos de Ciudad de México, según la información consultada en diciembre de 2026. El reglamento de tránsito de la ciudad se actualizó varias veces en 2025 y 2026, y hay una regulación específica para repartidores en discusión. **Hay que comprobar la versión vigente antes de operar.**

@@ -1,3 +1,11 @@
+---
+resumen: "Cómo una zona declara que cumple la carta y puede presentarse como implementación de PARL."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Declaración de conformidad
 
 Una zona que quiera presentarse como implementación de PARL publica una declaración. Es una autodeclaración: nadie la certifica. Su fuerza está en que es pública, concreta y verificable.

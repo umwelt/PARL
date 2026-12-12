@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: sin cuentas regresivas, clasificaciones ni sanciones automáticas, con pruebas."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0006. Sin presión de tiempo por diseño
 
 **Estado:** aceptada. **Fecha:** 2026-12-11.

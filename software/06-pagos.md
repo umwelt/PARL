@@ -1,3 +1,11 @@
+---
+resumen: "Pago dividido en origen, efectivo, reembolsos, contracargos y conciliación."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 06. Pagos
 
 Requisito de origen: `legal/fiscal-pagos/`. El canal no recibe ni guarda el dinero de las ventas.

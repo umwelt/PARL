@@ -1,3 +1,11 @@
+---
+resumen: "Modelo de contrato individual de trabajo para una persona repartidora."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Contrato individual de trabajo: modelo para persona repartidora
 
 | Campo | Valor |

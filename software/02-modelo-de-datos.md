@@ -1,3 +1,11 @@
+---
+resumen: "Tablas, reglas de acceso por papel y plazos de conservación de datos."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 02. Modelo de datos
 
 ## Entidades principales

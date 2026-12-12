@@ -1,3 +1,11 @@
+---
+resumen: "Carta con la que un negocio se suma al piloto de la zona."
+modulo: operacion
+tipo: plantilla
+fases: [0]
+estado: borrador
+revision_profesional: false
+---
 # Carta de adhesión al piloto de reparto local
 
 > Modelo de trabajo. No es un contrato revisado. Antes de firmarlo, debe revisarlo un abogado local.

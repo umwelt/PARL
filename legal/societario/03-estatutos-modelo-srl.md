@@ -1,3 +1,11 @@
+---
+resumen: "Estatutos modelo de una sociedad de responsabilidad limitada de los negocios."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 03. Estatutos modelo: sociedad de responsabilidad limitada de los negocios
 
 | Campo | Valor |

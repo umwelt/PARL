@@ -1,3 +1,11 @@
+---
+resumen: "Obligaciones de la entidad como empleadora de quienes reparten: contrato, seguridad social, salario, jornada."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 01. Mapa de obligaciones de la entidad como empleadora
 
 | Campo | Valor |

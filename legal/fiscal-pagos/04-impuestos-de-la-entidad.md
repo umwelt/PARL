@@ -1,3 +1,11 @@
+---
+resumen: "Impuestos y obligaciones de la entidad de reparto como sociedad mercantil."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 04. Impuestos y obligaciones de la entidad de reparto
 
 | Campo | Valor |

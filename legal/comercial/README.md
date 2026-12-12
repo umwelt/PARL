@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de contratos entre participantes."
+modulo: legal
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/comercial`
 
 | Campo | Valor |
