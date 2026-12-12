@@ -75,6 +75,12 @@ def autorizar(operacion: Operacion, secreto: str):
     """Crea la dependencia que aplica los permisos del contrato a una operación."""
 
     async def dependencia(request: Request) -> Sesion:
+        if operacion.con_firma:
+            # La verificación de firmas llega con cada adaptador real. Hasta entonces
+            # ningún aviso se procesa, lleve la cabecera que lleve.
+            raise ErrorDeAPI(501, "no_implementado",
+                             "La verificación de firmas de este proveedor no está implementada.",
+                             {"operacion": operacion.id})
         cabecera = request.headers.get("authorization", "")
         tipo, _, token = cabecera.partition(" ")
         if tipo.lower() == "bearer" and token:

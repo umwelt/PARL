@@ -91,9 +91,31 @@ erDiagram
 
 | Tabla | Campos principales | Notas |
 |---|---|---|
-| `usuario` | id, papel, negocio o persona vinculada | |
-| `auditoria` | usuario, acción, recurso, momento, origen | Quién vio o cambió qué |
-| `evento_saliente` | tipo, contenido, destino, estado | Avisos a sistemas externos |
+| `usuario` | id, teléfono, papel, negocio o persona vinculada, segundo factor, otorgado por, retirado en | Un permiso por fila. Los clientes no tienen fila aquí |
+| `codigo_de_acceso` | teléfono, resumen del código, caduca en, intentos | Se guarda el resumen, nunca el código. Caduca en minutos |
+| `sesion` | id, usuario o cliente, papel, caduca en, cerrada en | Permite cerrar y revocar sesiones |
+| `clave_integracion` | negocio, nombre, resumen de la clave, último uso, revocada en | La clave solo se muestra al crearla |
+| `destino_de_avisos` | negocio, dirección, eventos, secreto, último fallo | |
+| `clave_de_idempotencia` | clave, operación, autor, respuesta, caduca en | Evita duplicados al reintentar |
+| `auditoria` | autor, acción, recurso, momento, detalles | Quién vio o cambió qué. No admite cambios |
+| `evento_saliente` | tipo, contenido, destino, estado, intentos | Avisos a sistemas externos y flujo en tiempo real |
+| `aviso_entrante` | proveedor, identificador del proveedor, recibido en, procesado | Para descartar avisos repetidos |
+
+### Operación y gobierno
+
+| Tabla | Campos principales | Notas |
+|---|---|---|
+| `regla_de_asignacion` | versión, texto, parámetros, vigente desde, aprobada por, cambiada por | Una fila por versión. La vigente es la última |
+| `asignacion_explicada` | entrega, versión de la regla, candidaturas, decidida por, motivo del cambio | Qué alternativas había en cada asignación |
+| `turno_planificado` | persona, inicio, fin, tipo, publicado en | El cuadrante |
+| `solicitud_de_cambio_de_turno` | turno planificado, motivo, propuesta, estado, resuelta por | |
+| `linea_base` | negocio, fecha del dato, campos de la plantilla | Privada del negocio |
+| `valoracion` | pedido, puntuación, comentario | Del pedido, no de una persona |
+| `solicitud_de_derechos` | tipo, contacto, estado, recibida en, responder antes de, respuesta | Controla el plazo legal |
+| `contracargo` | pago, importe, motivo, estado, responde, responder antes de | |
+| `conciliacion` | fecha, estado, diferencias | Una por día |
+| `informe_publicado` | año, trimestre, contenido, publicado en | Lo que la zona hace público |
+| `exportacion` | solicitante, alcance, estado, enlace, caduca en | Copias de datos de un negocio o de una persona |
 
 ## Reglas de acceso
 

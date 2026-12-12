@@ -21,6 +21,8 @@ class Permisos(unittest.TestCase):
 
     def test_sin_sesion_solo_entra_lo_publico(self):
         for op in self.operaciones:
+            if op.con_firma:
+                continue
             r = self.c.request(op.metodo, url(op))
             if op.publica:
                 self.assertNotIn(r.status_code, (401, 403), op.id)
@@ -31,7 +33,7 @@ class Permisos(unittest.TestCase):
     def test_cada_papel_entra_solo_donde_el_contrato_lo_permite(self):
         comprobaciones = 0
         for op in self.operaciones:
-            if op.publica:
+            if op.publica or op.con_firma:
                 continue
             for papel in sorted(identidad.PAPELES):
                 r = self.c.request(op.metodo, url(op), headers=cabecera(papel))
@@ -40,7 +42,15 @@ class Permisos(unittest.TestCase):
                 else:
                     self.assertEqual(r.status_code, 403, f"{op.id} con {papel}")
                 comprobaciones += 1
-        self.assertGreater(comprobaciones, 100)
+        self.assertGreater(comprobaciones, 400)
+
+    def test_un_aviso_de_proveedor_no_se_procesa_sin_verificar_la_firma(self):
+        avisos = [op for op in self.operaciones if op.con_firma]
+        self.assertEqual(len(avisos), 3)
+        for op in avisos:
+            for cabeceras in ({}, {"X-PARL-Firma": "inventada"}, cabecera("coordinacion")):
+                r = self.c.request(op.metodo, url(op), headers=cabeceras, json={"pago": "confirmado"})
+                self.assertEqual(r.status_code, 501, op.id)
 
     def test_una_sesion_caducada_no_entra(self):
         token = jwt.encode({"sub": "x", "papel": "despacho", "exp": int(time.time()) - 10},

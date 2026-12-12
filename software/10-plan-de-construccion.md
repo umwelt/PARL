@@ -7,7 +7,7 @@ Orden propuesto para pasar del diseño al código. Cada hito termina en algo que
 | Hito | Contenido | Sirve para | Fase |
 |---|---|---|---|
 | H0 | Esqueleto del núcleo, migraciones, autenticación, simuladores, pruebas de contrato contra la especificación | Que varias personas programen en paralelo | |
-| H1 | Catálogo, cotización, pedido, panel del negocio, pago simulado | Demostración para captar negocios | 0 |
+| H1 | Acceso por código, alta de negocios y productos, cotización, pedido, panel del negocio, pago simulado | Demostración para captar negocios | 0 |
 | H2 | Adaptador de una pasarela real con pago dividido; reembolsos | Cobrar el primer pedido real | 0 |
 | H3 | Solicitud de entrega con adaptadores `manual` y `externa_api`; seguimiento para el cliente | Operar la fase 0 | 0 |
 | H4 | Pedido por mensajería; consentimientos; exportación de datos de un negocio | Migrar clientes | 0 |
@@ -85,11 +85,14 @@ software/
 
 ## Qué queda por diseñar
 
-| Tema | Versión |
+La especificación de la API (versión 0.2.0) cubre las fases 0 a 2. Lo que sigue fuera:
+
+| Tema | Cuándo |
 |---|---|
-| Flujo de eventos en tiempo real | API 0.2 |
-| Gestión de productos y horarios desde el panel del negocio | API 0.2 |
-| Planificación de turnos | API 0.2 |
-| Cuentas de cliente y direcciones guardadas | API 0.2 |
-| Facturación electrónica | Posterior |
+| Facturación electrónica: el sistema prepara los datos, no emite comprobantes | Posterior, si una zona lo pide |
+| Interfaces de las tres aplicaciones (canal, despacho, reparto) | Al empezar cada una |
+| Guía de instalación y despliegue | Con H3 |
 | Pruebas de carga | Al terminar H3 |
+| Cuenta única de cliente entre zonas | Fuera de alcance (decisión 0003) |
+
+La especificación cambiará al implementarla. Cada cambio pasa por una solicitud que modifica primero `api/openapi.yaml`.
