@@ -1,3 +1,11 @@
+---
+resumen: "Qué se publica, qué no se comparte entre negocios y cómo se valida el informe."
+modulo: indicadores
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Publicación de indicadores
 
 ## Qué se publica y a quién

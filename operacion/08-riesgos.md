@@ -1,3 +1,11 @@
+---
+resumen: "Registro de riesgos conocidos con prevención y respuesta prevista."
+modulo: operacion
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 08. Riesgos
 
 Registro de los riesgos conocidos, con su prevención y la respuesta prevista. Probabilidad e impacto son valoraciones iniciales: cada zona las revisa.

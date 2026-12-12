@@ -1,3 +1,11 @@
+---
+resumen: "Tratamiento de datos personales: responsables, consentimiento, conservación y derechos de las personas."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 03. Datos personales
 
 | Campo | Valor |

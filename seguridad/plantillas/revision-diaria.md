@@ -1,3 +1,11 @@
+---
+resumen: "Revisión de dos minutos del vehículo y el equipo antes de cada turno."
+modulo: seguridad
+tipo: plantilla
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Revisión diaria
 
 Antes de cada turno. Dos minutos. Si algo falla, se reporta al despacho y no se sale hasta resolverlo.

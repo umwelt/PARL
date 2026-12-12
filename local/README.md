@@ -1,3 +1,11 @@
+---
+resumen: "Qué cambia de una ciudad a otra y cómo se documenta una localidad nueva."
+modulo: local
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `local`
 
 Lo que cambia de un lugar a otro. PARL separa lo general, que vive en los demás módulos, de lo que depende del estado o del municipio, que vive aquí.

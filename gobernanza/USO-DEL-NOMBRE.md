@@ -1,3 +1,11 @@
+---
+resumen: "Cuándo se puede usar el nombre PARL y cuándo no."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Uso del nombre PARL
 
 Las licencias del repositorio permiten usar, copiar y modificar el software y los documentos. No conceden derechos sobre el nombre. Este documento explica cómo puede usarse.

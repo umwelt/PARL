@@ -1,3 +1,11 @@
+---
+resumen: "Cómo planificar turnos para cubrir los picos de comida y cena sin pagar horas vacías."
+modulo: operacion
+tipo: guia
+fases: [1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 04. Turnos y cobertura de picos
 
 Este capítulo aplica a la fase 1, cuando la entidad ya emplea repartidores. El objetivo es cubrir los picos sin pagar horas vacías.

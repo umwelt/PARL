@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: la especificación de la API se acuerda antes que el código."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0001. API primero
 
 **Estado:** aceptada. **Fecha:** 2026-12-11.

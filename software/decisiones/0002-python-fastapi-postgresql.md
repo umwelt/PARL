@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: servidor en Python con FastAPI y PostgreSQL."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0002. Python, FastAPI y PostgreSQL
 
 **Estado:** aceptada. **Fecha:** 2026-12-11.

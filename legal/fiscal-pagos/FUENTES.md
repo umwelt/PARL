@@ -1,3 +1,11 @@
+---
+resumen: "Fuentes consultadas para el módulo fiscal y de pagos."
+modulo: legal
+tipo: fuentes
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Fuentes del módulo fiscal y de pagos
 
 Consultadas el 11 de diciembre de 2026. Casi todas son resúmenes profesionales. Las tasas y las reglas cambian cada año con la Ley de Ingresos y la resolución miscelánea.

@@ -1,3 +1,11 @@
+---
+resumen: "Trámites locales de Ciudad de México que hay que confirmar con un gestor o abogado."
+modulo: local
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Ciudad de México: trámites locales
 
 | Campo | Valor |

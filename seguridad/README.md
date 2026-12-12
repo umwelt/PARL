@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de seguridad de quienes reparten y seguros de la entidad."
+modulo: seguridad
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `seguridad`
 
 Seguridad de quienes reparten: en la calle, frente al delito y frente al propio trabajo. También los seguros que respaldan a la entidad cuando algo sale mal.

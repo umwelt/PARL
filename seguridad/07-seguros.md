@@ -1,3 +1,11 @@
+---
+resumen: "Qué seguros cubren cada riesgo y qué preguntar a la aseguradora."
+modulo: seguridad
+tipo: referencia
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 07. Seguros
 
 Qué cubre cada riesgo. Las coberturas, las sumas y los precios dependen de cada aseguradora y cada zona: este documento sirve para preparar la conversación con un agente de seguros, no para sustituirla.

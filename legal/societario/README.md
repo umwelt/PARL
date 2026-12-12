@@ -1,3 +1,11 @@
+---
+resumen: "Módulo de forma jurídica y estatutos de la entidad."
+modulo: legal
+tipo: indice
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/societario`
 
 | Campo | Valor |

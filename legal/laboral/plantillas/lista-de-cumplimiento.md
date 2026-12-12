@@ -1,3 +1,11 @@
+---
+resumen: "Lista de verificación de las obligaciones laborales de la entidad."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Lista de cumplimiento laboral
 
 | Campo | Valor |

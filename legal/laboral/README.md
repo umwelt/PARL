@@ -1,3 +1,11 @@
+---
+resumen: "Módulo laboral: cómo compartir un servicio de reparto sin infringir la ley de subcontratación."
+modulo: legal
+tipo: indice
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/laboral`
 
 | Campo | Valor |

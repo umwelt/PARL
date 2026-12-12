@@ -1,3 +1,11 @@
+---
+resumen: "Ciclo de vida de pedidos, entregas, pagos, turnos y estado del servicio."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 04. Estados
 
 ## Pedido

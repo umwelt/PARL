@@ -1,3 +1,11 @@
+---
+resumen: "Qué se debe informar al cliente, quién responde y cómo se atienden las reclamaciones."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 01. Obligaciones frente al cliente
 
 | Campo | Valor |

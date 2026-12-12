@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: flota propia y flota externa se usan a través de la misma interfaz."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0005. El reparto como interfaz
 
 **Estado:** aceptada. **Fecha:** 2026-12-11.

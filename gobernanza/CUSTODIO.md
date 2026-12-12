@@ -1,3 +1,11 @@
+---
+resumen: "Quién custodia el repositorio, el nombre y la carta, y qué no puede hacer."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # El custodio
 
 El custodio es quien cuida el marco: mantiene el repositorio, el nombre y la carta. No es una central ni una franquicia.

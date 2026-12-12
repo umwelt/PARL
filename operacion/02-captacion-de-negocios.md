@@ -1,3 +1,11 @@
+---
+resumen: "Cómo reunir a los primeros 10 a 15 negocios y comprometerlos."
+modulo: operacion
+tipo: guia
+fases: [0]
+estado: borrador
+revision_profesional: false
+---
 # 02. Captación de los primeros negocios
 
 El objetivo es reunir de 10 a 15 negocios comprometidos. Con menos, el canal no alcanza volumen. Con muchos más desde el primer día, la coordinación se complica antes de que el servicio esté probado.

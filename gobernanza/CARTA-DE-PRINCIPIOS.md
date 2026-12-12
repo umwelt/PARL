@@ -1,3 +1,11 @@
+---
+resumen: "Principios que debe cumplir toda zona: propiedad, voto, datos, trabajo, transparencia y salida."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Carta de principios de PARL
 
 **Versión 0.1** · Borrador abierto a comentarios

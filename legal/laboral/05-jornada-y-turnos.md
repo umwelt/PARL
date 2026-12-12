@@ -1,3 +1,11 @@
+---
+resumen: "Límites legales de jornada, descansos y horas extra que deben respetar los turnos."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 05. Jornada y turnos
 
 | Campo | Valor |

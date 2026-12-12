@@ -1,3 +1,11 @@
+---
+resumen: "Si hace falta constituir una persona jurídica para compartir solo el canal de pedidos en la fase 0."
+modulo: legal
+tipo: analisis
+fases: [0]
+estado: borrador
+revision_profesional: true
+---
 # 05. La fase 0 sin constituir una entidad
 
 | Campo | Valor |

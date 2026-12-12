@@ -1,3 +1,11 @@
+---
+resumen: "Fuentes de los supuestos del modelo económico."
+modulo: modelo
+tipo: fuentes
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Fuentes de los datos del modelo
 
 Consultadas el 11 de diciembre de 2026. Varias son prensa o despachos que resumen la norma: conviene sustituirlas por la publicación oficial cuando se use el modelo para decidir.

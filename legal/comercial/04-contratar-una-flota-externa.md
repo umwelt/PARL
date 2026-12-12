@@ -1,3 +1,11 @@
+---
+resumen: "Qué revisar y negociar al comprar el reparto a una flota externa por entrega."
+modulo: legal
+tipo: analisis
+fases: [0, 1]
+estado: borrador
+revision_profesional: true
+---
 # 04. Contratar una flota externa
 
 | Campo | Valor |

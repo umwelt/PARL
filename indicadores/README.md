@@ -1,3 +1,11 @@
+---
+resumen: "Qué mide una zona, cómo lo calcula y cómo publica su informe trimestral."
+modulo: indicadores
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `indicadores`
 
 Qué mide una zona, cómo lo calcula y cómo lo publica. La carta de principios exige transparencia; este módulo la hace comparable entre zonas.

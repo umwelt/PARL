@@ -1,3 +1,11 @@
+---
+resumen: "Límites de la colaboración entre negocios competidores: precios, información y acuerdos prohibidos."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Módulo `legal/competencia`
 
 | Campo | Valor |

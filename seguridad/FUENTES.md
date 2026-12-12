@@ -1,3 +1,11 @@
+---
+resumen: "Fuentes consultadas para el módulo de seguridad."
+modulo: seguridad
+tipo: fuentes
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Fuentes del módulo de seguridad
 
 Consultadas el 11 de diciembre de 2026.

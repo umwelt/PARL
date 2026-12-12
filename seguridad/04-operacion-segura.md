@@ -1,3 +1,11 @@
+---
+resumen: "Reglas de operación segura para el sistema, el despacho y quien reparte, incluida la suspensión por lluvia."
+modulo: seguridad
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 04. Operación segura
 
 Reglas del día a día. Aplican a quienes reparten, al despacho y a los negocios.

@@ -1,3 +1,11 @@
+---
+resumen: "Formas jurídicas posibles para la entidad de reparto y cuál cumple mejor la carta."
+modulo: legal
+tipo: analisis
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 01. Formas jurídicas
 
 | Campo | Valor |

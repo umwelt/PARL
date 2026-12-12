@@ -1,3 +1,11 @@
+---
+resumen: "Riesgos de quienes reparten: accidentes viales, asaltos, clima y presión de tiempo."
+modulo: seguridad
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 01. Panorama de riesgos
 
 ## Los datos

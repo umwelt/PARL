@@ -1,3 +1,11 @@
+---
+resumen: "Preguntas abiertas sobre consumo y datos personales para llevar a un abogado."
+modulo: legal
+tipo: preguntas
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 05. Preguntas para el abogado
 
 | Campo | Valor |

@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: el cobro se divide en la pasarela y el sistema nunca guarda dinero de ventas."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0004. Pago dividido en origen
 
 **Estado:** aceptada, pendiente de verificar con pasarelas. **Fecha:** 2026-12-11.

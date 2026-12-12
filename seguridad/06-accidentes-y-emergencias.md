@@ -1,3 +1,11 @@
+---
+resumen: "Qué hacer si quien reparte tiene un accidente o una emergencia: primero la persona, llamar a emergencias, avisar al despacho y reportar."
+modulo: seguridad
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 06. Accidentes y emergencias
 
 Protocolo para cuando algo pasa. Todos, en reparto y en despacho, deben conocerlo de memoria.

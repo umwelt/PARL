@@ -1,3 +1,11 @@
+---
+resumen: "Preguntas para el notario, el corredor público y el fiscalista."
+modulo: legal
+tipo: preguntas
+fases: [1]
+estado: borrador
+revision_profesional: true
+---
 # 07. Preguntas para el notario, el corredor y el fiscalista
 
 | Campo | Valor |

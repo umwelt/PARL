@@ -1,3 +1,11 @@
+---
+resumen: "Indicadores semanales y compuertas A, B y C que deciden el paso de fase."
+modulo: operacion
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 07. Indicadores y compuertas
 
 Una compuerta es una condición medible que debe cumplirse antes de pasar de fase. Sirve para que las decisiones caras, sobre todo contratar personal, se tomen con datos.

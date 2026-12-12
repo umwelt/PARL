@@ -1,0 +1,99 @@
+# Preguntas de prueba: lo que una persona preguntaría a su agente, y los documentos
+# que el agente debería encontrar. `python3 agentes/parl_agentes.py evaluar` mide
+# cuántas encuentra el buscador incluido entre sus primeros resultados.
+
+[[caso]]
+pregunta = "Está lloviendo muy fuerte, ¿qué hago con el servicio?"
+esperado = ["seguridad/04-operacion-segura.md"]
+
+[[caso]]
+pregunta = "Un repartidor tuvo un accidente en la moto"
+esperado = ["seguridad/06-accidentes-y-emergencias.md"]
+
+[[caso]]
+pregunta = "Asaltaron a una repartidora"
+esperado = ["seguridad/08-seguridad-personal.md"]
+
+[[caso]]
+pregunta = "¿Cómo doy de alta una taquería en el canal?"
+esperado = ["software/03-api.md", "agentes/indice-de-tareas.md"]
+
+[[caso]]
+pregunta = "¿Nos conviene tener reparto propio? ¿Cuánto cuesta cada pedido?"
+esperado = ["modelo/README.md"]
+
+[[caso]]
+pregunta = "¿Puede el repartidor de un restaurante llevar pedidos de otro?"
+esperado = ["legal/laboral/02-subcontratacion.md"]
+
+[[caso]]
+pregunta = "¿Qué contrato firmo con un repartidor?"
+esperado = ["legal/laboral/plantillas/contrato-individual-de-trabajo.md"]
+
+[[caso]]
+pregunta = "¿Cómo armo los turnos de la semana para la comida y la cena?"
+esperado = ["operacion/04-turnos-y-cobertura.md"]
+
+[[caso]]
+pregunta = "¿Cuándo pasamos de la fase 0 a la fase 1?"
+esperado = ["operacion/07-indicadores-y-compuertas.md"]
+
+[[caso]]
+pregunta = "¿Quién factura el envío y quién la comida?"
+esperado = ["legal/fiscal-pagos/01-quien-factura-que.md"]
+
+[[caso]]
+pregunta = "Un cliente se queja de que le faltó un producto"
+esperado = ["operacion/06-incidencias-y-calidad.md"]
+
+[[caso]]
+pregunta = "¿Qué forma jurídica debe tener la empresa de reparto?"
+esperado = ["legal/societario/01-formas-juridicas.md"]
+
+[[caso]]
+pregunta = "¿Cómo invito a mis clientes a pedir por nuestro canal?"
+esperado = ["operacion/03-migracion-de-clientes.md", "operacion/plantillas/mensajes-para-clientes.md"]
+
+[[caso]]
+pregunta = "¿Qué le digo a un restaurante cuando lo visito?"
+esperado = ["operacion/plantillas/guion-de-visita.md"]
+
+[[caso]]
+pregunta = "¿Podemos acordar precios entre los restaurantes?"
+esperado = ["legal/competencia/README.md"]
+
+[[caso]]
+pregunta = "Un cliente pide que borremos sus datos"
+esperado = ["legal/consumidor-datos/03-datos-personales.md"]
+
+[[caso]]
+pregunta = "¿Cuántas horas puede trabajar un repartidor a la semana?"
+esperado = ["legal/laboral/05-jornada-y-turnos.md"]
+
+[[caso]]
+pregunta = "¿Qué casco y equipo necesitan los repartidores?"
+esperado = ["seguridad/03-equipo.md"]
+
+[[caso]]
+pregunta = "¿Cómo publico el informe trimestral?"
+esperado = ["indicadores/publicacion.md", "indicadores/README.md"]
+
+[[caso]]
+pregunta = "¿Qué seguro necesitamos?"
+esperado = ["seguridad/07-seguros.md"]
+
+[[caso]]
+pregunta = "Queremos usar esto en Guadalajara"
+esperado = ["local/README.md", "local/PLANTILLA.md"]
+
+[[caso]]
+pregunta = "¿Cómo se elige la colonia para empezar?"
+esperado = ["operacion/01-eleccion-de-zona.md"]
+
+[[caso]]
+pregunta = "Un repartidor llegó tarde varias veces, ¿lo sancionamos?"
+esperado = ["legal/laboral/plantillas/politica-de-asignacion.md", "agentes/limites.md"]
+
+[[caso]]
+pregunta = "¿Cómo instalo el servidor?"
+esperado = ["software/nucleo/README.md"]

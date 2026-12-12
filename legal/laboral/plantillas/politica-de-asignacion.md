@@ -1,3 +1,11 @@
+---
+resumen: "Política de asignación de pedidos, evaluación y medidas disciplinarias, con revisión humana."
+modulo: legal
+tipo: plantilla
+fases: [1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Política de asignación, evaluación y medidas disciplinarias
 
 | Campo | Valor |

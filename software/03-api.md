@@ -1,3 +1,11 @@
+---
+resumen: "Principios de la API común, papeles, autenticación, recursos y convenciones."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 03. API
 
 La especificación formal está en [`api/openapi.yaml`](api/openapi.yaml). Este documento explica sus principios y cómo leerla.

@@ -1,3 +1,11 @@
+---
+resumen: "Cómo llevar a los clientes de las aplicaciones al canal propio."
+modulo: operacion
+tipo: guia
+fases: [0, 1]
+estado: borrador
+revision_profesional: false
+---
 # 03. Migración de clientes al canal propio
 
 Un canal sin pedidos no sirve, y los pedidos no llegan por abrirlo. Este capítulo describe de dónde salen.

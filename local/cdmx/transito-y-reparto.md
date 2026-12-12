@@ -1,3 +1,11 @@
+---
+resumen: "Reglas de tránsito para el reparto en moto y bicicleta en Ciudad de México y sus zonas grises."
+modulo: local
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # Ciudad de México: tránsito y reparto
 
 | Campo | Valor |

@@ -1,3 +1,11 @@
+---
+resumen: "Qué factura cada parte en un pedido: venta, envío, cuota del canal y propina."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 01. Quién factura qué
 
 | Campo | Valor |

@@ -1,3 +1,11 @@
+---
+resumen: "Guía de lanzamiento de una zona, de la elección al paso a la fase 1."
+modulo: operacion
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Módulo `operacion`: guía de lanzamiento de una zona
 
 Esta guía describe cómo poner en marcha PARL en una zona, desde elegirla hasta decidir si conviene constituir la entidad de reparto. Está escrita para quien coordina el lanzamiento: un grupo de negocios, una asociación local o un colectivo de repartidores.

@@ -1,3 +1,11 @@
+---
+resumen: "Qué contratos hay entre negocios, entidad, flota externa y clientes, y qué riesgos tiene cada uno."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 01. Mapa de contratos
 
 | Campo | Valor |

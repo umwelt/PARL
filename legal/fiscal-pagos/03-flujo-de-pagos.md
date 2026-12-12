@@ -1,3 +1,11 @@
+---
+resumen: "Cómo se mueve el dinero de un pedido con pago dividido en origen, efectivo y reembolsos."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 03. Flujo de pagos
 
 | Campo | Valor |

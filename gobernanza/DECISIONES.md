@@ -1,3 +1,11 @@
+---
+resumen: "Cómo se toman y registran las decisiones del proyecto."
+modulo: gobernanza
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Cómo se toman las decisiones
 
 ## Principio general

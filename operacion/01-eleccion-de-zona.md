@@ -1,3 +1,11 @@
+---
+resumen: "Cómo elegir la zona: densidad, distancias, número de negocios y entregas por hora."
+modulo: operacion
+tipo: guia
+fases: [0]
+estado: borrador
+revision_profesional: false
+---
 # 01. Elección de zona
 
 El modelo depende de una sola variable: cuántas entregas hace un repartidor por hora pagada. Esa cifra sale de la densidad, no del tamaño de la ciudad. Una zona pequeña y densa funciona mejor que una grande y dispersa.

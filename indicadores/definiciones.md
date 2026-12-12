@@ -1,3 +1,11 @@
+---
+resumen: "Definición y cálculo de cada indicador del informe trimestral."
+modulo: indicadores
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Definiciones de los indicadores
 
 Cada indicador tiene una definición única. Si una zona calcula algo de otra forma, lo dice.

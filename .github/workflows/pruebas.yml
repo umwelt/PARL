@@ -34,6 +34,11 @@ jobs:
         run: |
           python3 -m unittest discover -s indicadores/pruebas
           python3 indicadores/validar.py indicadores/plantilla-trimestral.csv
+      - name: Capa para agentes
+        run: |
+          python3 agentes/parl_agentes.py validar
+          python3 -m unittest discover -s agentes/pruebas
+          python3 agentes/parl_agentes.py evaluar
       - name: Núcleo
         working-directory: software/nucleo
         env:

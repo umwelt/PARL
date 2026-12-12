@@ -1,3 +1,11 @@
+---
+resumen: "Arquitectura del sistema: componentes, tecnología, despliegue por zona y modo degradado."
+modulo: software
+tipo: especificacion
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 01. Arquitectura
 
 ## Vista general

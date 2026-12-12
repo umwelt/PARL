@@ -1,3 +1,11 @@
+---
+resumen: "Registro de decisiones de arquitectura."
+modulo: software
+tipo: indice
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Registro de decisiones de arquitectura
 
 Cada decisión técnica que condiciona el resto se anota aquí, con su contexto y sus consecuencias. Una decisión no se borra: se sustituye por otra que la cita.

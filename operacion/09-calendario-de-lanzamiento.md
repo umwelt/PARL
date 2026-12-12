@@ -1,3 +1,11 @@
+---
+resumen: "Calendario orientativo de 24 semanas para lanzar una zona, con puntos de control."
+modulo: operacion
+tipo: guia
+fases: [0, 1]
+estado: borrador
+revision_profesional: false
+---
 # 09. Calendario de lanzamiento
 
 Calendario orientativo de 24 semanas. Las semanas son una referencia: se avanza cuando se cumple cada punto de control, no cuando llega la fecha.

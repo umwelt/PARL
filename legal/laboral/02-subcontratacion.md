@@ -1,3 +1,11 @@
+---
+resumen: "Por qué el repartidor de un negocio no puede llevar pedidos de otro: la ley prohíbe compartir personal y regula los servicios especializados."
+modulo: legal
+tipo: analisis
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: true
+---
 # 02. Subcontratación: por qué no se comparten repartidores
 
 | Campo | Valor |

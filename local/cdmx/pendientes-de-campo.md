@@ -1,3 +1,11 @@
+---
+resumen: "Lo que solo se puede saber en la calle en Ciudad de México y aún no se ha comprobado."
+modulo: local
+tipo: referencia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Ciudad de México: pendientes de campo
 
 Todo lo que hay en el repositorio sobre la ciudad se escribió desde fuentes públicas, sin pisar la calle. Esta es la lista de lo que solo se puede saber sobre el terreno, en orden de prioridad.

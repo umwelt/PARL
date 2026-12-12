@@ -1,3 +1,11 @@
+---
+resumen: "Cómo funciona un día de servicio, quién hace qué y con qué estándares de tiempo."
+modulo: operacion
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 05. Operación diaria
 
 Cómo funciona un día normal, quién hace qué y con qué estándares.

@@ -1,3 +1,11 @@
+---
+resumen: "Quién mantiene el repositorio, cómo se pide ser mantenedor y relaciones comerciales declaradas."
+modulo: raiz
+tipo: gobierno
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # Mantenedores de PARL
 
 ## Qué hace un mantenedor

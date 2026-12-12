@@ -1,3 +1,11 @@
+---
+resumen: "Prevención y respuesta ante asaltos, acoso y violencia."
+modulo: seguridad
+tipo: guia
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 08. Seguridad personal
 
 Asaltos, acoso y violencia. Los colectivos de repartidores registran decenas de miles de asaltos en Ciudad de México desde 2018, y muertes durante atracos.

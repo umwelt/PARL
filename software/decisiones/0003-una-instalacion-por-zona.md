@@ -1,3 +1,11 @@
+---
+resumen: "Decisión: cada zona instala y opera su propia copia, sin servidor central."
+modulo: software
+tipo: decision
+fases: [0, 1, 2]
+estado: borrador
+revision_profesional: false
+---
 # 0003. Una instalación por zona
 
 **Estado:** aceptada. **Fecha:** 2026-12-11.
